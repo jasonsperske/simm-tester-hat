@@ -2,7 +2,7 @@
 
 **Engineering draft. Do not fabricate or connect a module.** The schematic
 integrates the socket and buffers with the [FPGA, Pi and power circuits](power-and-fpga.md).
-Only J1 has been placed.
+See the [routed PCB review](layout.md).
 
 ## Component decisions
 
@@ -76,7 +76,8 @@ to WDQ, data_in[7:0] to RDQ, and bit 8 to F_DP / F_QP respectively.
 Use independent active-low enables through U17.
 Assert reset before use. Release reset and run synchronously after stable
 power. Dropping either aborts without completion and restarts initialization.
-No host SPI bridge, page bursts or run-time timing registers exist yet.
+The [SPI wrapper](firmware.md) supports single accesses and pattern sweeps.
+Page bursts and run-time timing registers remain open.
 
 | Default at 25 MHz | Interval | Reference check |
 | --- | --- | --- |
@@ -97,13 +98,11 @@ period is too long for a device requiring 4096 refreshes in 16 ms.
 
 ## Reproduction and release gates
 
-Only regenerate with `make drawings` on a clean tree. It replaces the
-three sheets, board, symbol/footprint libraries, library tables, LPF and generated CSVs.
-Retire the generator before manual layout. `make netlist` compares KiCad's
+`make drawings` regenerates the three sheets, libraries, tables, LPF and
+generated CSVs. It preserves the PCB. `make netlist` compares KiCad's
 export with [connections.csv](connections.csv). `make render` exports review
-PDFs. KiCad 9.0.7 reports zero ERC errors or warnings. The four power
-flags identify downstream rails after passive components. DRC reports two
-unrouted pairs (J1 pins 1/30 and 9/22). No errors are waived.
+PDFs. `make validate` checks ERC, DRC and schematic parity. The [layout
+review](layout.md) describes the separate candidate rebuild.
 
 The 100 × 75 mm four-layer outline is provisional. Confirm host mounting,
 keep-outs and insertion clearance. Reserve probes for RAS, CAS, WE, CASP,

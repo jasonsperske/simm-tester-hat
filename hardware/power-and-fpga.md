@@ -3,8 +3,8 @@
 Open [the schematic PDF](schematic.pdf) or load [the root sheet](simm-tester.kicad_sch)
 in KiCad 9. Sheet 1 contains the socket and level translation. Sheet 2
 contains the FPGA, Pi header and configuration circuit. Sheet 3 supplies
-the rails and gates the five output enables. This is a schematic review
-revision. Only J1 has been placed.
+the rails and gates the five output enables. See the [routed board](layout.md)
+and [firmware protocol](firmware.md).
 
 ## Signal paths
 
@@ -44,8 +44,8 @@ bank and alternate function for caBGA256 only. The original download had
 SHA-256 `b7ed83dc233a8c340d1e65ed75edff375467a4255ad34b403114d0695287730c`.
 The [generated assignment table](fpga-pins.csv) covers all 256 positions.
 Blank nets indicate deliberate no-connects. The [LPF](constraints/board.lpf)
-reserves 51 user sites. Its port names target a future board wrapper.
-The existing synthesis test covers the controller alone.
+reserves 51 user sites. The [board wrapper](rtl/board.v) uses these names.
+`make firmware` checks all 51 buffers after placement and routing.
 
 | Resource | Assignment |
 | --- | --- |
@@ -114,8 +114,8 @@ tolerances and transient response including distributed bypass.
    then goes high impedance and R1–R5 pull all enables inactive. Measure
    pull-up rise times, supervisor delay and rail decay under fault. Route
    RAW_CTRL, RAW_WR, RAW_RD, RAW_DP and RAW_QP enables through U17 only.
-6. Future RTL must start disarmed, synchronize release into CLK25, and
-   drop ARM on fault. Require explicit rearming. Toggling SW_EN clears
+6. The wrapper starts disarmed, synchronizes release into CLK25 and
+   drops ARM on fault. Require explicit rearming. Toggling SW_EN clears
    the hardware latch, so an automatic retry loop could repeatedly energize
    a faulty module. For normal shutdown, end the cycle and disable outputs
    before removing permission. Verify voltage at J1 before changing modules.
@@ -127,12 +127,11 @@ actual pins of [U15/U19](https://www.ti.com/lit/ds/symlink/sn74lvc1g11.pdf),
 the voltage threshold and delay as one settled input. It cannot establish
 analog margins, switch response, race freedom or physical isolation.
 
-## Before placement
+## Before fabrication and bring-up
 
 - Confirm socket fit and orientation, bottom-side Pi header numbering,
   BGA land pattern, oscillator, inductor, bead and switch footprints.
-- Verify SPI configuration and pin constraints using the complete board
-  wrapper. Review simultaneous switching noise, fanout and timing.
+- Verify SPI configuration and actual pin behavior on the board. Review simultaneous switching noise, fanout and timing.
 - Test an empty socket with a current-limited supply and dummy load.
   Capture startup, reset, enable, undervoltage, overload and recovery.
   Measure every rail and verify no signal back-powers an unpowered module.

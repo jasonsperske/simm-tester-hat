@@ -13,8 +13,10 @@ Start with fast page mode (FPM). Investigate EDO compatibility separately.
 - [ ] Confirm SIPP contact fit and obtain the AMP SIMM mounting drawing.
 - [x] Integrate three KiCad sheets with power gating and 51 ECP5 user pin assignments.
 - [x] Check schematic ERC, netlist, pad numbering and static permission logic.
-- [ ] Verify the rail budget, FPGA escape, reset behavior and DP settling.
-- [ ] Integrate the controller with a board wrapper and Pi command bridge.
+- [x] Place all 147 components, route the BGA and power planes and check schematic parity.
+- [x] Integrate the FPGA SPI bridge, test fault shutdown and meet 25 MHz in nextpnr.
+- [ ] Review the rail budget, return paths, FPGA escape, reset and DP settling.
+- [ ] Implement the Pi hardware backend and verify the protocol on a bench.
 
 | Capacity (KiB) | Candidate row × column bits |
 | --- | --- |

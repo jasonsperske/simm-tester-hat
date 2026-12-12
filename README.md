@@ -2,15 +2,20 @@
 
 A Raspberry Pi add-on for testing 5 V 30-pin SIMM and SIPP DRAM.
 Revision A targets 256 KiB through 16 MiB with optional independent parity.
-The Pi will handle reports and commands over SPI. An ECP5 FPGA will own
+The Pi will handle reports and commands over SPI. The ECP5 FPGA handles
 DRAM timing, refresh and comparison.
 
-**Schematic review revision.** [View the three-page schematic](hardware/schematic.pdf)
+**Rev A routed engineering draft.** [View the three-page schematic](hardware/schematic.pdf)
 or open the [KiCad project](hardware/simm-tester.kicad_pro). The
 [FPGA and power design](hardware/power-and-fpga.md) connects the Pi, boot
 flash, protected module supply and [memory interface](hardware/design.md).
-The controller has passed simulation and synthesis. The PCB contains only
-the unrouted socket candidate. No hardware has been validated. Do not fabricate.
+The [four-layer PCB](hardware/layout.md) passes KiCad DRC and schematic
+parity checks. The [board firmware](hardware/firmware.md) meets its 25 MHz
+internal clock target and implements an SPI-controlled 256 KiB FPM sweep.
+The Pi application is still simulation-only. **Do not fabricate.** Socket fit,
+power integrity and external timing remain unverified.
+
+[![Routed Rev A PCB, J1 and Y1 bodies omitted](hardware/board.png)](hardware/layout.md)
 
 ## Simulate a 30-pin module
 
@@ -86,13 +91,15 @@ These are test cases, not a module compatibility list.
 | Command | Checks |
 | --- | --- |
 | `make test` | Socket geometry, pin mapping, Python tests and a full 256 KiB parity run |
-| `make simulate` | Icarus Verilog pattern comparison and controller bus simulation |
-| `make synth` | Yosys ECP5 synthesis and structural checks, without placement or timing closure |
+| `make simulate` | Icarus Verilog pattern comparison and controller and board SPI simulations |
+| `make synth` | Yosys ECP5 synthesis of the controller and board wrapper |
+| `make firmware` | Place, route, audit all 51 I/Os and pack a local bitstream with nextpnr-ecp5 and Trellis |
+| `make pcb-candidate` | Regenerate placement and copper under build/ with KiCad 9 pcbnew and C++17 |
 | `make netlist` | KiCad XML export compared with the connection table |
 | `make render` | KiCad 9 review PDFs in build/ |
 | `make pads` | KiCad netlist and pad numbers for all 147 component instances |
 | `make schematic-pdf` | Refresh the public schematic PDF |
-| `make -k validate` | All checks including ERC and DRC. ERC passes. DRC still finds two unrouted J1 pairs. |
+| `make -k validate` | Tests, simulations, synthesis, pad checks, ERC, DRC and schematic parity |
 
 For Snap set `KICAD=/snap/bin/kicad.kicad-cli` if needed. The controller
 bench uses a small delayed memory model, exercises x8 and x9 accesses,

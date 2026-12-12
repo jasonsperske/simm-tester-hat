@@ -22,19 +22,19 @@ erc: | build
 	$(KICAD) sch erc --exit-code-violations -o build/erc.rpt $(SHEET)
 
 drc: | build
-	$(KICAD) pcb drc --exit-code-violations -o build/drc.rpt $(BOARD)
+	$(KICAD) pcb drc --schematic-parity --exit-code-violations -o build/drc.rpt $(BOARD)
 
 render: | build
 	$(KICAD) sch export pdf -o build/interface.pdf $(SHEET)
-	$(KICAD) pcb export pdf --layers Edge.Cuts,Dwgs.User,F.Cu,F.Silkscreen -o build/board.pdf $(BOARD)
+	$(KICAD) pcb export pdf --mode-multipage --layers F.Fab,F.Cu,In1.Cu,In2.Cu,B.Cu,B.Fab --common-layers Edge.Cuts --crossout-DNP-footprints-on-fab-layers -o build/layers/ $(BOARD)
 
 .PHONY: controller synth
-simulate: controller
+simulate: controller board-sim
 controller: | build
 	iverilog -g2012 -s controller_tb -o build/controller hardware/rtl/dram_controller.v tests/controller_tb.sv
 	vvp build/controller
 
-synth: | build
+synth: board-synth | build
 	yosys -ql build/synth.log -p 'read_verilog hardware/rtl/dram_controller.v; synth_ecp5 -top dram_controller -json build/controller.json; check -assert'
 
 .PHONY: hardware-check netlist
@@ -53,3 +53,28 @@ pads: netlist
 
 schematic-pdf:
 	$(KICAD) sch export pdf --exclude-pdf-property-popups -o hardware/schematic.pdf $(SHEET)
+
+BOARD_RTL = hardware/rtl/board.v hardware/rtl/dram_controller.v hardware/rtl/pattern.v
+.PHONY: board-sim board-synth firmware
+board-sim: | build
+	iverilog -g2012 -s board_tb -o build/board_tb $(BOARD_RTL) tests/board_tb.sv
+	vvp build/board_tb
+
+board-synth: | build
+	yosys -ql build/board-synth.log -p 'read_verilog $(BOARD_RTL); synth_ecp5 -top board -json build/board.json; check -assert'
+
+firmware: board-synth
+	nextpnr-ecp5 --25k --package CABGA256 --speed 6 --freq 25 --lpf hardware/constraints/board.lpf --json build/board.json --textcfg build/board.config --write build/routed.json --report build/timing.json --log build/nextpnr.log
+	python3 tools/check_routed.py
+	ecppack $(ECPPACK_FLAGS) build/board.config build/board.bit
+
+# Rebuild in isolation so manual layout changes are never overwritten.
+.PHONY: pcb-candidate
+pcb-candidate: netlist
+	cp hardware/fp-lib-table build/
+	ln -sfn ../hardware/Tester.pretty build/Tester.pretty
+	KICAD_FOOTPRINT_DIR="$(KICAD_FOOTPRINT_DIR)" python3 tools/layout.py
+	$(CXX) -O3 -std=c++17 tools/route.cpp -o build/route
+	build/route
+	python3 -X faulthandler tools/copper.py
+	$(KICAD) pcb drc --exit-code-violations -o build/candidate.rpt build/copper.kicad_pcb

@@ -19,6 +19,8 @@ def socket():
     # Sullins drawing 10492-H: table row 30 and recommended single-row layout.
     lib = (ROOT/'Tester.pretty/PPTC301LFBN-RC.kicad_mod').read_text()
     board = (ROOT/'simm-tester.kicad_pcb').read_text()
+    start = board.index('(footprint "Tester:PPTC301LFBN-RC"')
+    board = re.sub(r'\s+', ' ', board[start:board.index('\n\t)\n', start)])
     for text in (lib, board):
         pads = re.findall(r'\(pad "(\d+)" thru_hole (\w+) \(at ([\d.]+) 0\) '
                           r'\(size 1.8 1.8\) \(drill 1.02\)', text)
