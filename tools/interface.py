@@ -9,8 +9,11 @@ MOD = 'MOD_5V'
 G = 'GND'
 
 
-def generate(root, uid, signals):
+def generate(root, uid, signals, draw_module=None, memory_io=None):
+    draw_module = draw_module or module30
+    design_title = "SIMM 72" if memory_io else "SIMM / SIPP"
     symbols, instances, connections = {}, [], []
+    bom = []
     sheet = uid("sheet")
 
     pages = {'simm-tester': instances, 'fpga': [], 'power': []}
@@ -20,6 +23,8 @@ def generate(root, uid, signals):
     path = '/' + sheet
 
     def part(ref, name, value, fp, x, y, left, right):
+        if not ref.startswith("#"):
+            bom.append((ref,value,fp))
         # Each tuple is (physical pin, pin name, electrical type, net).
         height = max(len(left), len(right)) * 2.54
         half = 5.08 if name in ('R', 'C') else (25.4 if ref == 'U7' else 12.7)
@@ -65,6 +70,59 @@ def generate(root, uid, signals):
     def note(x,y,line):
         instances.append(f'(text "{line}" (exclude_from_sim no) (at {x} {y} 0) (effects (font (size 1.8 1.8) (thickness 0.28)) (justify left bottom)) (uuid "{uid(line)}"))')
 
+    draw_module(part, note, signals)
+    for index, (page, title, draw) in enumerate([
+        ('fpga', 'FPGA, configuration and host', fpga),
+        ('power', 'Power conversion and isolation', power)
+    ],2):
+        sid = uid(page)
+        y_sheet = 376 if memory_io else 251
+        path = f'/{sheet}/{sid}'
+        pages['simm-tester'].append(
+            f'(sheet (at {22 if index==2 else 133} {y_sheet}) (size 93 12) '
+            f'(stroke (width 0.254) (type solid)) (fill (color 0 0 0 0)) (uuid "{sid}") '
+            f'(property "Sheetname" "{title}" (at {22 if index==2 else 133} {y_sheet-1} 0) (effects (font (size 1.6 1.6)) (justify left bottom))) '
+            f'(property "Sheetfile" "{page}.kicad_sch" (at {22 if index==2 else 133} {y_sheet+13} 0) (effects (font (size 1.27 1.27)) (justify left top))) '
+            f'(instances (project "simm-tester" (path "/{sheet}" (page "{index}")))))')
+        instances = pages[page]
+        if page == 'fpga':
+            draw(part, note, root, memory_io)
+        else:
+            draw(part, note, root)
+    for page,net,point,side,key in labels:
+        shared = len(net_pages[net]) > 1
+        kind = 'global_label' if shared else 'label'
+        shape = '(shape bidirectional)' if shared else ''
+        align = 'left' if side>0 else 'right'
+        if not shared:
+            align += ' bottom'
+        pages[page].append(f'({kind} "{net}" {shape} (at {point} {0 if side>0 else 180}) '
+                           f'(effects (font (size 1.12 1.12)) (justify {align})) (uuid "{uid("net"+key)}"))')
+    library = '\n'.join(symbols.values())
+    (root/'Tester.kicad_sym').write_text(f'(kicad_symbol_lib (version 20231120) (generator "simm_plan")\n{library})\n')
+    (root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Tester")(type "KiCad")(uri "${KIPRJMOD}/Tester.kicad_sym")(options "")(descr "Bus interface")))\n')
+    embedded = '\n'.join(s.replace('(symbol "', '(symbol "Tester:',1) for s in symbols.values())
+    for page,content in pages.items():
+        top = page == 'simm-tester'
+        page_id = sheet if top else uid(page+'-file')
+        sheet_text = [f'(kicad_sch (version 20231120) (generator "simm_plan") (uuid "{page_id}") (paper "{"A3" if top and not memory_io else "A2"}")',
+                      f'(title_block (title "{design_title} - {page}") (rev "A draft"))',
+                      f'(lib_symbols {embedded})', *content]
+        if top:
+            sheet_text.append('(sheet_instances (path "/" (page "1")))')
+        (root/(page+'.kicad_sch')).write_text('\n'.join(sheet_text+[')', '']))
+    if memory_io:
+        with (root/'bom.csv').open('w') as f:
+            writer = csv.writer(f,lineterminator='\n')
+            writer.writerow(['ref','value','footprint'])
+            writer.writerows(sorted(bom,key=lambda r:(r[0][0],int(r[0][1:]))))
+    with (root/'connections.csv').open('w') as f:
+        writer = csv.writer(f,lineterminator='\n')
+        writer.writerow(['ref','pin','function','net'])
+        writer.writerows(sorted(connections,key=lambda r:(r[0],str(r[1]))))
+
+
+def module30(part, note, signals):
     note(18,17,"01    MODULE BUS     /     5 V switched domain     /     Rev A working sheet")
     controls = ['A'+str(i) for i in range(12)] + ['RAS_N','CAS_N','WE_N','CASP_N']
     data = ['DQ'+str(i) for i in range(8)]
@@ -111,43 +169,3 @@ def generate(root, uid, signals):
             part(group+str(i+1),group,value,fp,40+(i%5)*62,start+(i//5)*9,
                  [(1,'~','passive',a)],[(2,'~','passive',b)])
     note(18,204,'04    LOCAL BYPASS     /     C1-C6: U1-U3 supply pairs     C7-C9: U4-U6     C10: socket')
-    for index, (page, title, draw) in enumerate([
-        ('fpga', 'FPGA, configuration and host', fpga),
-        ('power', 'Power conversion and isolation', power)
-    ],2):
-        sid = uid(page)
-        path = f'/{sheet}/{sid}'
-        pages['simm-tester'].append(
-            f'(sheet (at {22 if index==2 else 133} 251) (size 93 12) '
-            f'(stroke (width 0.254) (type solid)) (fill (color 0 0 0 0)) (uuid "{sid}") '
-            f'(property "Sheetname" "{title}" (at {22 if index==2 else 133} 250 0) (effects (font (size 1.6 1.6)) (justify left bottom))) '
-            f'(property "Sheetfile" "{page}.kicad_sch" (at {22 if index==2 else 133} 264 0) (effects (font (size 1.27 1.27)) (justify left top))) '
-            f'(instances (project "simm-tester" (path "/{sheet}" (page "{index}")))))')
-        instances = pages[page]
-        draw(part, note, root)
-    for page,net,point,side,key in labels:
-        shared = len(net_pages[net]) > 1
-        kind = 'global_label' if shared else 'label'
-        shape = '(shape bidirectional)' if shared else ''
-        align = 'left' if side>0 else 'right'
-        if not shared:
-            align += ' bottom'
-        pages[page].append(f'({kind} "{net}" {shape} (at {point} {0 if side>0 else 180}) '
-                           f'(effects (font (size 1.12 1.12)) (justify {align})) (uuid "{uid("net"+key)}"))')
-    library = '\n'.join(symbols.values())
-    (root/'Tester.kicad_sym').write_text(f'(kicad_symbol_lib (version 20231120) (generator "simm_plan")\n{library})\n')
-    (root/'sym-lib-table').write_text('(sym_lib_table (version 7) (lib (name "Tester")(type "KiCad")(uri "${KIPRJMOD}/Tester.kicad_sym")(options "")(descr "Bus interface")))\n')
-    embedded = '\n'.join(s.replace('(symbol "', '(symbol "Tester:',1) for s in symbols.values())
-    for page,content in pages.items():
-        top = page == 'simm-tester'
-        page_id = sheet if top else uid(page+'-file')
-        sheet_text = [f'(kicad_sch (version 20231120) (generator "simm_plan") (uuid "{page_id}") (paper "{"A3" if top else "A2"}")',
-                      f'(title_block (title "SIMM / SIPP - {page}") (rev "A draft"))',
-                      f'(lib_symbols {embedded})', *content]
-        if top:
-            sheet_text.append('(sheet_instances (path "/" (page "1")))')
-        (root/(page+'.kicad_sch')).write_text('\n'.join(sheet_text+[')', '']))
-    with (root/'connections.csv').open('w') as f:
-        writer = csv.writer(f,lineterminator='\n')
-        writer.writerow(['ref','pin','function','net'])
-        writer.writerows(sorted(connections,key=lambda r:(r[0],str(r[1]))))

@@ -16,7 +16,8 @@ def check_pads(xml, libraries):
     for comp in schematic.findall('components/comp'):
         ref = comp.get('ref')
         lib, name = comp.findtext('footprint').split(':')
-        path = (ROOT if lib == 'Tester' else libraries) / (lib+'.pretty') / (name+'.kicad_mod')
+        base = {'Tester': ROOT, 'Tester72': ROOT/'72'}.get(lib, libraries)
+        path = base / (lib+'.pretty') / (name+'.kicad_mod')
         pads = set(re.findall(r'\(pad "([^"]+)"', path.read_text()))
         require(pads == pins[ref], f'{ref} {name}: pad mismatch {pads ^ pins[ref]}')
     print(f'PASS: footprint pad identifiers match all {len(pins)} schematic components')

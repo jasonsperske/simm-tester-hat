@@ -21,10 +21,11 @@ def array(part, prefix, start, items, x, y, cols, pitch=60):
             'Capacitor_SMD:C_1206_3216Metric' if large else None)
 
 
-def fpga(part,note,root):
+def fpga(part,note,root,memory_io=None):
     note(18,16,'05    ECP5-25    /    caBGA256    /    VCCIO = 3.3 V throughout')
     note(178,34,'06    MSPI x1    /    CFG[2:0] = 010    /    25 MHz user clock')
-    with (root/'ecp5-25-cabga256.csv').open() as f:
+    source = root.parent if memory_io else root
+    with (source/'ecp5-25-cabga256.csv').open() as f:
         balls = {r['ball']:r for r in csv.DictReader(f)}
     io = {}
     def group(sites,nets,kind):
@@ -33,13 +34,6 @@ def fpga(part,note,root):
             assert ball not in io
             io[ball]=(net,kind)
 
-    group('A2 A3 B3 A4 E4 C4 D4 B4 E5 C5 D5 B5',
-          [f'F_A{i}' for i in range(12)],O)
-    group('A5 E6 A6 D6',['F_RAS_N','F_CAS_N','F_WE_N','F_CASP_N'],O)
-    group('A9 B10 A10 C10 D10 B11 E10 C11',[f'WDQ{i}' for i in range(8)],O)
-    group('D11 A11 E11 A12 B12 D12 C12 E12',[f'RDQ{i}' for i in range(8)],I)
-    group('B13',['F_DP'],O)
-    group('D13',['F_QP'],I)
     group('C13 E13 A13 B14 A14',['RAW_'+n for n in ENABLES],O)
     group('J1 K1 B1 B2 C1 C2 D1 E1 F1',
           ['CLK25','PI_SCLK','PI_MOSI','PI_CE_N','PI_RESET_N','MOD_OK',
@@ -51,6 +45,19 @@ def fpga(part,note,root):
                  'P9':('DONE',D),'P10':('CFG1',I),'R10':('CFG2',I),'N10':('CFG0',I),
                  'M10':('TDO',O),'T10':('TCK',I),'R11':('TDI',I),'T11':('TMS',I),
                  'T7':('FLASH_SO',I),'T8':('FLASH_SI',O),'N8':('FLASH_CS_N',O)}
+    if memory_io:
+        free = (ball for ball,r in balls.items() if ball not in io and ball not in dedicated
+                and r['function'].startswith(('PL','PR','PT','PB')) and r['alternate']=='-')
+        for net,kind in memory_io:
+            group(next(free),[net],kind)
+    else:
+        group('A2 A3 B3 A4 E4 C4 D4 B4 E5 C5 D5 B5',
+              [f'F_A{i}' for i in range(12)],O)
+        group('A5 E6 A6 D6',['F_RAS_N','F_CAS_N','F_WE_N','F_CASP_N'],O)
+        group('A9 B10 A10 C10 D10 B11 E10 C11',[f'WDQ{i}' for i in range(8)],O)
+        group('D11 A11 E11 A12 B12 D12 C12 E12',[f'RDQ{i}' for i in range(8)],I)
+        group('B13',['F_DP'],O)
+        group('D13',['F_QP'],I)
     pins = []
     pin_map = []
     lpf = ['# ECP5-25 caBGA256. Port names match the schematic. Draft assignments.']

@@ -77,3 +77,21 @@ drops = {r['rail']:float(r['max_drop_mV_18um'])/float(r['current_A'])
 data = dict(parts=parts, pads=pads, frames=frames, drops=drops)
 (out/'board-data.js').write_text('const board = '+json.dumps(data,separators=(',',':'))+';\n')
 print(f"Built {out} with {len(parts)} placements, {len(pads)} pads and four RTL captures")
+
+# Capture the same transactions checked by the self-testing memory model.
+variant = hw/'72'
+for asset in ('fit.svg','schematic.pdf','pinout.csv','bom.csv'):
+    shutil.copy(variant/asset, out/('72-'+asset))
+trace72 = build/'site72_tb'
+subprocess.run(['iverilog','-g2012','-s','simm72_tb','-o',trace72,
+                hw/'rtl/dram_controller.v',hw/'rtl/simm72.v','tests/simm72_tb.sv'],check=True)
+cycles = {}
+for line in subprocess.check_output(['vvp',trace72,'+trace'],text=True).splitlines():
+    if line.startswith('T '):
+        _,wr,rank,parity,mask,*fields,word = line.split()
+        cycles.setdefault('-'.join([wr,rank,parity,mask]),[]).append(
+            [*map(int,fields),None if 'x' in word else int(word,16)])
+assert len(cycles)==120 and all(len(c)==10 for c in cycles.values())
+pins = [p['signal'] for p in table('72/pinout.csv')]
+assert len(pins)==72
+(out/'cycles.js').write_text('const simm = '+json.dumps(dict(cycles=cycles,pins=pins),separators=(',',':'))+';\n')

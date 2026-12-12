@@ -1,5 +1,16 @@
 # SIMM Tester HAT
 
+## 72-pin Amiga A4000 · active development
+
+[**Probe the 72-pin socket**](https://jasonsperske.github.io/simm-tester-hat/a4000.html) ·
+[Design and qualification plan](hardware/72/) · [Schematic](hardware/72/schematic.pdf) · [Draft BOM](hardware/72/bom.csv)
+
+The first target is a 4 MiB, 5 V FPM Fast RAM SIMM. The dedicated design has a
+KiCad schematic, candidate socket footprint and simulated ECP5 controller.
+Physical fit, PCB layout and host integration are pending.
+
+## 30-pin SIMM and SIPP · Rev A
+
 [**Open the virtual bench**](https://jasonsperske.github.io/simm-tester-hat/) · [Bill of materials](https://jasonsperske.github.io/simm-tester-hat/#bom) · [Model and references](https://jasonsperske.github.io/simm-tester-hat/#reference)
 
 A Raspberry Pi add-on for testing 5 V 30-pin SIMM and SIPP DRAM.

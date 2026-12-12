@@ -1,0 +1,1 @@
+(fp_lib_table (version 7) (lib (name "Tester72")(type "KiCad")(uri "${KIPRJMOD}/Tester72.pretty")(options "")(descr "72-pin SIMM")))

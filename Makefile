@@ -13,6 +13,7 @@ simulate:
 validate: test simulate synth pads erc drc
 
 drawings:
+	python3 tools/generate72.py
 	python3 tools/generate_hardware.py
 
 build:
@@ -99,3 +100,21 @@ plane-drop: | build
 site:
 	python3 tools/site.py
 	node tests/site.test.cjs
+
+RTL72 = hardware/rtl/dram_controller.v hardware/rtl/simm72.v
+.PHONY: sim72 synth72
+simulate: sim72
+synth: synth72
+sim72: | build
+	iverilog -g2012 -s simm72_tb -o build/simm72 $(RTL72) tests/simm72_tb.sv
+	vvp build/simm72
+synth72: | build
+	yosys -ql build/synth72.log -p 'read_verilog $(RTL72); synth_ecp5 -top simm72 -json build/simm72.json; check -assert'
+
+.PHONY: check72
+validate: check72
+check72: | build
+	$(KICAD) sch erc --exit-code-violations -o build/erc72.txt hardware/72/simm-tester.kicad_sch
+	$(KICAD) sch export netlist --format kicadxml -o build/interface72.xml hardware/72/simm-tester.kicad_sch
+	python3 tools/check_pads.py build/interface72.xml "$(KICAD_FOOTPRINT_DIR)"
+	python3 tools/check72.py

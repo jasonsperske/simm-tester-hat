@@ -56,3 +56,24 @@ test('captured read/write timing, startup refresh and high impedance',()=>{
   assert.equal(w.read('J4.29',10).level,'HIGH');
   for(let t=0;t<48;t++) assert.equal(f.logic('CAS_N',t),1);
 });
+
+test('72-pin captures cover both ranks and every nonempty byte selection',()=>{
+  const {cycles,pins}=vm.runInNewContext(read('cycles.js')+'\n;simm');
+  assert.equal(pins.length,72);
+  assert.equal(Object.keys(cycles).length,120);
+  for(const [key,frames] of Object.entries(cycles)){
+    const [write,rank,parity,mask]=key.split('-').map(Number);
+    const transfer=frames.filter(f=>f[2]!==15);
+    assert.equal(transfer.length,3);
+    for(const [addr,ras,cas,we,wr,rd,dp,word] of transfer){
+      assert.equal(addr,0x355);
+      assert.equal(ras,rank?5:10);
+      assert.equal(cas,15^mask);
+      assert.equal(we,1-write);
+      assert.equal(wr,1-write);
+      assert.equal(rd,write);
+      assert.equal(dp,1-write*parity);
+      assert.ok(Number.isInteger(word));
+    }
+  }
+});
