@@ -50,3 +50,29 @@ FB0 track 0 0.13 145 351 131 351""".splitlines():
         line(rail, .2, (131,y+13), (138,y+13), (148,y+23),
              (212,y+23), (220,y+15))
     line("V3V3", .2, (152,370), (152,353))
+
+    # Free the back copper between the two sockets. Move CAS and CASP
+    # laterally on the front, then return to the existing pin escapes.
+    for old in """CAS_N track 1 0.13 157 55 166 55
+CAS_N track 1 0.13 166 55 177 44
+CAS_N track 1 0.13 177 44 315 44
+CAS_N track 1 0.13 315 44 323 52
+CASP_N track 1 0.13 818 55 808 55
+CASP_N track 1 0.13 808 55 797 44
+CASP_N track 1 0.13 797 44 508 44
+CASP_N track 1 0.13 508 44 499 53
+DQ1 track 0 0.13 289 34 432 34
+DQ1 track 0 0.13 432 34 437 39
+DQ1 via 437 39
+DQ1 track 1 0.13 437 39 448 50
+DQ1 track 1 0.13 448 50 448 63""".splitlines():
+        routes.remove(old)
+    line("CAS_N", .13, (157,55), (185,27), (323,27))
+    routes.append("CAS_N via 323 27")
+    line("CAS_N", .13, (323,27), (323,52), layer=1)
+    line("CASP_N", .13, (818,55), (798,35), (499,35))
+    routes.append("CASP_N via 499 35")
+    line("CASP_N", .13, (499,35), (499,53), layer=1)
+    line("DQ1", .13, (289,34), (443,34), (448,39))
+    routes.append("DQ1 via 448 39")
+    line("DQ1", .13, (448,39), (448,63), layer=1)

@@ -1,7 +1,7 @@
 # FPGA and module power review
 
 Open [the schematic PDF](schematic.pdf) or load [the root sheet](simm-tester.kicad_sch)
-in KiCad 9. Sheet 1 contains the socket and level translation. Sheet 2
+in KiCad 9. Sheet 1 contains both sockets and level translation. Sheet 2
 contains the FPGA, Pi header and configuration circuit. Sheet 3 supplies
 the rails and gates the five output enables. See the [routed board](layout.md)
 and [firmware protocol](firmware.md).
@@ -13,7 +13,7 @@ flowchart LR
   Pi[Pi header J2] <-->|SPI + IRQ| FPGA[ECP5 U7]
   Flash[MSPI flash U8] --> FPGA
   FPGA -->|Address and strobes| A[U1 and U2]
-  A --> Socket[J1]
+  A --> Socket[J1 SIPP or J4 SIMM]
   FPGA -->|WDQ and DP| W[U3 and U5]
   W --> Socket
   Socket --> R[U4 and U6]
@@ -118,7 +118,7 @@ tolerances and transient response including distributed bypass.
    drops ARM on fault. Require explicit rearming. Toggling SW_EN clears
    the hardware latch, so an automatic retry loop could repeatedly energize
    a faulty module. For normal shutdown, end the cycle and disable outputs
-   before removing permission. Verify voltage at J1 before changing modules.
+   before removing permission. Verify voltage at J1 and J4 before changing modules.
 
 The logic check evaluates 128 static combinations using net names at the
 actual pins of [U15/U19](https://www.ti.com/lit/ds/symlink/sn74lvc1g11.pdf),
@@ -132,6 +132,6 @@ analog margins, switch response, race freedom or physical isolation.
 - Confirm socket fit and orientation, bottom-side Pi header numbering,
   BGA land pattern, oscillator, inductor, bead and switch footprints.
 - Verify SPI configuration and actual pin behavior on the board. Review simultaneous switching noise, fanout and timing.
-- Test an empty socket with a current-limited supply and dummy load.
+- Test both sockets empty with a current-limited supply and dummy load.
   Capture startup, reset, enable, undervoltage, overload and recovery.
   Measure every rail and verify no signal back-powers an unpowered module.

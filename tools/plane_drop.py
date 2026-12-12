@@ -6,13 +6,14 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import MatrixRankWarning, spsolve
 
-# Coordinates from the actual board, in mm relative to the upper left.
+# Coordinates from the actual board, mm from the original upper left (now 12 mm below the top).
 # Supply terminals held at 0 drop. Sink values are hypothetical amperes.
 cases = {
     'PI_5V': ([(56.63,72.77),(54.09,72.77)],
               [(7.7,33.7,.35),(7.7,47.7,.28),(7.7,61.7,.16),
                (82.9,21.3,.5),(83.4,21.3,.5)]),
-    'MOD_5V': ([(84,9),(85,9),(86,9)], [(13.17,5.5,.5),(86.83,5.5,.5)]),
+    'MOD_5V:J4': ([(84,9),(85,9),(86,9)], [(13.17,-6.5,.5),(86.83,-6.5,.5)]),
+    'MOD_5V:J1': ([(84,9),(85,9),(86,9)], [(13.17,5.5,.5),(86.83,5.5,.5)]),
     'V1V1': ([(17.4,47),(22,47.5)],
              [(42.6,33.2,.25),(45,33.2,.125),(44.2,35.6,.125),(45.8,35.6,.25)]),
     'V3V3': ([(17.4,33),(22,33.5)],
@@ -20,6 +21,7 @@ cases = {
 }
 board = p.LoadBoard('hardware/simm-tester.kicad_pcb')
 origin = board.GetBoardEdgesBoundingBox().GetCenter()
+origin.y += 6000000
 zones = [z for z in board.Zones() if z.GetLayer() == p.In2_Cu]
 warnings.simplefilter('error', MatrixRankWarning)
 
@@ -30,6 +32,7 @@ def point(x,y):
 
 def solve(net, step):
     sources, sinks = cases[net]
+    net = net.split(":")[0]
     copper = [z for z in zones if z.GetNetname() == net]
     terminals = set()
     for item in [*board.GetTracks(), *board.GetPads()]:
@@ -37,16 +40,16 @@ def solve(net, step):
                 isinstance(item,p.PAD) and item.GetDrillSize().x):
             terminals.add(tuple(item.GetPosition()))
     assert all(tuple(point(x,y)) in terminals for x,y,*_ in sources+sinks), net
-    nx,ny = round(100/step),round(75/step)
+    nx,ny = round(100/step),round(87/step)
     mask = np.zeros((ny,nx),bool)
     for zone in copper:
         box = zone.GetBoundingBox()
         l,t = box.GetOrigin()
         r,b = box.GetEnd()
-        start = point(0,0)
+        start = point(0,-12)
         for j in range(max(0,int((t-start.y)/1e6/step)),min(ny,int((b-start.y)/1e6/step)+1)):
             for i in range(max(0,int((l-start.x)/1e6/step)),min(nx,int((r-start.x)/1e6/step)+1)):
-                if zone.HitTestFilledArea(p.In2_Cu, point((i+.5)*step,(j+.5)*step)):
+                if zone.HitTestFilledArea(p.In2_Cu, point((i+.5)*step,(j+.5)*step-12)):
                     mask[j,i] = True
     ids = np.full(mask.shape,-1)
     ids[mask] = np.arange(mask.sum())
@@ -60,7 +63,7 @@ def solve(net, step):
                          (np.r_[a,b,a,b],np.r_[a,b,b,a])), shape=(mask.sum(),)*2).tocsr()
     _,labels = connected_components(matrix)
     def terminal(x,y):
-        index = ids[int(y/step),int(x/step)]
+        index = ids[int((y+12)/step),int(x/step)]
         assert index >= 0, (net,x,y)
         return index
     src = [terminal(*xy) for xy in sources]

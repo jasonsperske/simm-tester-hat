@@ -83,9 +83,9 @@ pcb-candidate: netlist
 .PHONY: previews
 previews: | build
 	python3 tools/preview.py
-	$(KICAD) pcb render --width 1800 --height 1160 --quality high --perspective --rotate 324,0,337 --zoom 0.84 --background opaque -o hardware/angled.png build/preview.kicad_pcb
-	$(KICAD) pcb render --width 1500 --height 1160 --quality high --zoom 1.10 --background opaque -o hardware/board.png build/preview.kicad_pcb
-	$(KICAD) pcb render --width 1500 --height 1160 --quality high --side bottom --rotate 338,0,12 --zoom 0.91 --background opaque -o hardware/underside.png build/preview.kicad_pcb
+	$(KICAD) pcb render --width 1800 --height 1160 --quality high --perspective --rotate 324,0,337 --zoom 0.79 --background opaque -o hardware/angled.png build/preview.kicad_pcb
+	$(KICAD) pcb render --width 1500 --height 1160 --quality high --zoom 0.98 --background opaque -o hardware/board.png build/preview.kicad_pcb
+	$(KICAD) pcb render --width 1500 --height 1160 --quality high --side bottom --rotate 338,0,12 --zoom 0.85 --background opaque -o hardware/underside.png build/preview.kicad_pcb
 
 .PHONY: board-review plane-drop
 board-review: drc

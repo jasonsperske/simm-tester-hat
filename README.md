@@ -16,14 +16,18 @@ The [Raspberry Pi bench driver](software/bench.md) has passed simulation
 against the board RTL. **Do not fabricate.** Socket fit, power integrity
 and external timing remain unverified on hardware.
 
-[![Rev A with the 30-pin receptacle along the rear edge](hardware/angled.png)](hardware/angled.png)
+[![Rev A with J4 vertical SIMM behind J1 SIPP](hardware/angled.png)](hardware/angled.png)
 
 | Top side | Underside with Pi header |
 | :---: | :---: |
 | [![FPGA, translators and supplies](hardware/board.png)](hardware/board.png) | [![GPIO socket and bypass components](hardware/underside.png)](hardware/underside.png) |
 
-These KiCad renders use representative bodies for J1 and Y1. J1 takes
-posts. A SIMM edge requires an adapter. See the [printable fit template](hardware/fit.svg),
+**Fit one module only, with power disconnected.** J4 at the rear accepts a
+30-pin SIMM edge directly. J1 in front is the SIPP post receptacle. Both
+share power and signals. There is no interlock against dual insertion.
+
+The KiCad views use an illustrative [AMP 643930-1 model](hardware/design.md#socket-evidence)
+for J4 and representative bodies for J1 and Y1. See the [printable fit template](hardware/fit.svg),
 [power and routing review](hardware/layout.md) and [assembly and copper layers](hardware/layers.pdf).
 
 ## Simulate a 30-pin module
@@ -109,7 +113,7 @@ These are test cases, not a module compatibility list.
 | `make previews` | Refresh three README images with KiCad 9 and its 3D models |
 | `make board-review` | Check header geometry, mounting envelopes and critical traces with pcbnew |
 | `make plane-drop` | Estimate In2 DC loss using pcbnew, NumPy and SciPy |
-| `make pads` | KiCad netlist and pad numbers for all 147 component instances |
+| `make pads` | KiCad netlist and pad numbers for all 148 component instances |
 | `make schematic-pdf` | Refresh the public schematic PDF |
 | `make -k validate` | Tests, simulations, synthesis, pad checks, ERC, DRC and schematic parity |
 

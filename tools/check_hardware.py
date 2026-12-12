@@ -33,6 +33,29 @@ def socket():
     return {int(n):net for n, net in re.findall(r'\(pad "(\d+)" .*?\(net \d+ "/?([^"]+)"', board)}
 
 
+def simm_socket():
+    # AMP 87-798 pp. 30 and 32, single-row vertical 643930-1.
+    name = 'AMP_643930-1'
+    lib = (ROOT/'Tester.pretty'/f'{name}.kicad_mod').read_text()
+    pcb = (ROOT/'simm-tester.kicad_pcb').read_text()
+    start = pcb.index(f'(footprint "Tester:{name}"')
+    board = re.sub(r'\s+', ' ', pcb[start:pcb.index('\n\t)\n',start)])
+    for text in (lib, board):
+        pads = re.findall(r'\(pad "(\d+)" thru_hole (\w+) \(at ([\d.]+) 0\) '
+                          r'\(size 1\.8 1\.8\) \(drill 0\.99\)', text)
+        require(len(pads) == 30, 'J4 plated contact count')
+        for i,(number,shape,x) in enumerate(pads):
+            require(int(number)==i+1 and Decimal(x)==i*Decimal('2.54'), 'J4 contact order')
+            require(shape==('rect' if not i else 'circle'), 'J4 pin 1 mark')
+        holes = re.findall(r'\(pad "" np_thru_hole circle \(at ([-.\d]+) 0\) '
+                           r'\(size [\d.]+ [\d.]+\) \(drill ([\d.]+)\)', text)
+        require([(Decimal(x),Decimal(d)) for x,d in holes] ==
+                [(Decimal('-9.525'),Decimal('1.60')), (Decimal('83.185'),Decimal('2.39'))],
+                'J4 small and large locating holes')
+        require('(start -11.43 -3.43) (end 85.09 3.43)' in text, 'J4 body envelope')
+    return {int(n):net for n,net in re.findall(r'\(pad "(\d+)" .*?\(net \d+ "/?([^"]+)"',board)}
+
+
 def pin_id(pin):
     return int(pin) if pin.isdigit() else pin
 
@@ -126,15 +149,16 @@ def check_system(nets):
 
 def check(xml):
     pads = socket()
+    simm = simm_socket()
     with (ROOT/'connections.csv').open() as f:
         rows = list(csv.DictReader(f))
     nets = {(r['ref'],pin_id(r['pin'])):r['net'] for r in rows}
-    require(len(nets)==len(rows)==782, 'Duplicate or missing pins')
+    require(len(nets)==len(rows)==812, 'Duplicate or missing pins')
     # TI SMMS419C, p.1: DQ1..8 normalized to DQ0..7. Pin 24 isolated.
     expected = ('MOD_5V CAS_N DQ0 A0 A1 DQ1 A2 A3 GND DQ2 A4 A5 DQ3 A6 A7 '
                 'DQ4 A8 A9 A10 DQ5 WE_N GND DQ6 PIN24 DQ7 QP RAS_N CASP_N DP MOD_5V')
     for i,net in enumerate(expected.split(),1):
-        require(nets['J1',i]==pads[i]==net, f'J1.{i}')
+        require(nets['J1',i]==pads[i]==nets['J4',i]==simm[i]==net, f'J1/J4 contact {i}')
     for chip in ('U1','U2','U3'):
         for pin in [1,2]:
             require(nets[chip,pin]=='V3V3', f'{chip} VCCA or DIR')
@@ -175,7 +199,7 @@ def check(xml):
             require(names[net]==expected_name, f'J1.{i} sheet scope')
         nets = exported
     check_system(nets)
-    print(f'PASS: J1, FPGA, Pi, 128 power cases and {len(nets)} pin records'
+    print(f'PASS: J1 SIPP and J4 SIMM, FPGA, Pi, 128 power cases and {len(nets)} pin records'
           + (' matched to KiCad' if xml else ''))
 
 

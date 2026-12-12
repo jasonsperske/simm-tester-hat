@@ -34,6 +34,7 @@ def group(prefix, first, coords):
 
 
 place('J1',13.17,5.5)
+place('J4',13.17,-6.5)
 place('J2',56.63,70.23,90,True)
 place('J3',93,48)
 group('U',1,[(23,15,90),(37,15,90),(51,15,90),(66,15,-90),
@@ -98,10 +99,11 @@ for comp in tree.findall('components/comp'):
     f.Reference().SetPosition(f.GetPosition())
     f.Value().SetVisible(False)
     for pad in f.Pads():
-        pad.SetNet(pins[ref,pad.GetNumber()])
+        if pad.GetNumber():
+            pad.SetNet(pins[ref,pad.GetNumber()])
     footprints[ref]=f
 
-assert len(footprints)==len(locations)==147
+assert len(footprints)==len(locations)==148
 assert footprints['J2'].FindPadByNumber('2').GetPosition()==point(56.63,72.77)
 assert footprints['J2'].FindPadByNumber('39').GetPosition()==point(8.37,70.23)
 
@@ -120,7 +122,7 @@ for i,(x,y) in enumerate(holes):
 
 edge=p.PCB_SHAPE(board)
 edge.SetShape(p.SHAPE_T_RECT)
-edge.SetStart(point(0,0))
+edge.SetStart(point(0,-12))
 edge.SetEnd(point(100,75))
 edge.SetLayer(p.Edge_Cuts)
 edge.SetWidth(mm(.1))
@@ -128,6 +130,9 @@ board.Add(edge)
 
 with open('build/pads.txt','w') as out:
     for ref,f in footprints.items():
+        # J4 is outside the base router grid. Its links are added after routing.
+        if ref == "J4":
+            continue
         for pad in f.Pads():
             x,y=pad.GetPosition()
             w,h=pad.GetSize()
@@ -154,7 +159,11 @@ def legend(text,x,y,size=1):
     board.Add(label)
 
 
-legend('30-PIN   /   POWER OFF BEFORE INSERTION',50,2)
+legend('J4   /   30-PIN SIMM',50,-1.6)
+legend('1',13.17,-1.6,.8)
+legend('30',86.83,-1.6,.8)
+legend('ONE MODULE ONLY   /   POWER OFF BEFORE INSERTION',50,.05,.82)
+legend('J1   /   30-PIN SIPP',50,2)
 legend('30',86.83,2.9)
 legend('SIMM TESTER',81,66,1.8)
 legend('ECP5   /   REV A',81,69,1.1)

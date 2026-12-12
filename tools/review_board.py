@@ -7,7 +7,9 @@ import pcbnew as p
 board = p.LoadBoard('hardware/simm-tester.kicad_pcb')
 footprints = {f.GetReference(): f for f in board.GetFootprints()}
 outline = board.GetBoardEdgesBoundingBox()
+# Retain the original layout datum, 12 mm below the extended upper edge.
 origin = outline.GetCenter()
+origin.y += 6000000
 mm = p.ToMM
 
 
@@ -15,7 +17,7 @@ def local(point):
     return round(mm(point.x-origin.x)+50, 4), round(mm(point.y-origin.y)+37.5, 4)
 
 
-assert abs(mm(outline.GetWidth())-100) < .11 and abs(mm(outline.GetHeight())-75) < .11
+assert abs(mm(outline.GetWidth())-100) < .11 and abs(mm(outline.GetHeight())-87) < .11
 holes = [(3.5,22.5), (61.5,22.5), (3.5,71.5), (61.5,71.5)]
 gaps = []
 for n, center in enumerate(holes, 1):
@@ -33,6 +35,17 @@ for n, center in enumerate(holes, 1):
         gap = math.hypot(max(0, left-x, x-right), max(0, top-y, y-bottom))-3
         gaps.append((round(gap,3), hole.GetReference(), name))
 
+for number in range(1,31):
+    a, b = [footprints[ref].FindPadByNumber(str(number)) for ref in ('J1','J4')]
+    x = round(13.17+2.54*(number-1),2)
+    assert local(a.GetPosition()) == (x,5.5) and local(b.GetPosition()) == (x,-6.5)
+    assert a.GetNetname() and a.GetNetCode()==b.GetNetCode()
+    if number not in (1,9,22,30):
+        assert any(t.GetLayer()==p.B_Cu and t.GetNetCode()==a.GetNetCode()
+                   and abs(mm(t.GetLength())-12)<.001 and t.GetStart().y==a.GetPosition().y
+                   and t.GetEnd().y==b.GetPosition().y and abs(t.GetStart().x-a.GetPosition().x)<=50000
+                   for t in board.GetTracks()), f'Missing SIMM link at {number}'
+print('PASS: 30 shared contacts, 26 straight signal links, two supplies and two returns')
 header = footprints['J2']
 assert header.IsFlipped() and len(list(header.Pads())) == 40
 for number in range(1,41):
@@ -82,16 +95,16 @@ for net in ('CLK25', 'F_RAS_N', 'F_WE_N', 'FLASH_CLK'):
 assert all(lengths[net] > 0 for net in signals)
 
 # Mechanical fit drawing in true mm. Top view with underside parts projected.
-svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="106mm" viewBox="-30 -9 140 106">',
-       '<rect x="-30" y="-9" width="140" height="106" fill="white"/>',
+svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="140mm" height="118mm" viewBox="-30 -21 140 118">',
+       '<rect x="-30" y="-21" width="140" height="118" fill="white"/>',
        '<g fill="none" stroke="#18334b" stroke-width=".18">',
        '<rect x="-20" y="19" width="85" height="56" rx="3" fill="#e0f3fa" stroke="#007a99" stroke-dasharray="1 1"/>',
-       '<rect width="100" height="75" stroke-width=".32"/>']
+       '<rect y="-12" width="100" height="87" stroke-width=".32"/>']
 for x,y in holes:
     svg.append(f'<circle cx="{x}" cy="{y}" r="2.5" stroke="#c35620"/>')
     svg.append(f'<circle cx="{x}" cy="{y}" r="1.35" fill="white"/>')
 for ref, part in sorted(footprints.items()):
-    if part.IsFlipped() or ref == 'J1':
+    if part.IsFlipped() or ref in ('J1','J4'):
         box = part.GetBoundingBox(False, False)
         x,y = local(box.GetOrigin())
         svg.append(f'<rect x="{x}" y="{y}" width="{mm(box.GetWidth()):g}" height="{mm(box.GetHeight()):g}" fill="#c1d9e5"/>')
@@ -103,9 +116,9 @@ for ref, part in sorted(footprints.items()):
                 svg.append(f'<circle cx="{x}" cy="{y}" r="{drill/2}" fill="{color}"/>')
 svg += ['<path d="M0 92h50 M0 90v4 M50 90v4" stroke-width=".32"/>','</g>',
         '<g font-family="sans-serif" font-size="2.4" fill="#18334b">']
-for x,y,label in [(-20,-3,'SIMM TESTER   /   REV A     •     MECHANICAL CHECK     •     TOP VIEW'),
-                  (13,12,'J1   /   30 contacts'),(7,66,'J2   /   underside'),(53,66,'Pin 1'),
-                  (-20,16,'Pi outline'),(68,39,'35 mm overhang'),(1,17,'19 mm overhang'),
+for x,y,label in [(-20,-15,'SIMM TESTER   /   REV A     •     MECHANICAL CHECK     •     TOP VIEW'),
+                  (13,1,'J4   /   SIMM edge'),(13,12,'J1   /   SIPP posts'),(7,66,'J2   /   underside'),(53,66,'Pin 1'),
+                  (-20,16,'Pi outline'),(68,39,'35 mm overhang'),(1,17,'31 mm overhang'),
                   (-20,81,'Blue • nominal Pi and underside parts     Orange • 5 mm hardware and pin 1'),
                   (-20,86,'Print at 100% and verify scale. No connector or cooler height check.'),
                   (53,93,'50 mm')]:

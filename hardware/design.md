@@ -1,7 +1,7 @@
 # Revision A bus interface
 
 **Engineering draft. Do not fabricate or connect a module.** The schematic
-integrates the socket and buffers with the [FPGA, Pi and power circuits](power-and-fpga.md).
+integrates both sockets and buffers with the [FPGA, Pi and power circuits](power-and-fpga.md).
 See the [routed PCB review](layout.md).
 
 ## Component decisions
@@ -9,7 +9,8 @@ See the [routed PCB review](layout.md).
 | Function | Working selection | Evidence and remaining work |
 | --- | --- | --- |
 | FPGA | LFE5U-25F-6BG256C | [Lattice family data](https://www.latticesemi.com/api/document/download?id=50461) and [orderable package](https://www.digikey.com/en/products/detail/lattice-semiconductor-corporation/LFE5U-25F-6BG256C/9553918). Review the provisional pin assignments against bank load, escape routing and timing. |
-| J1 carrier | PPTC301LFBN-RC | [DigiKey listing](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC301LFBN-RC/810168). Tin, single row, through-hole. SIPP fit pending. |
+| J1 SIPP | PPTC301LFBN-RC | [DigiKey listing](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC301LFBN-RC/810168). Tin, single row, through-hole. SIPP fit pending. |
+| J4 SIMM | AMP 643930-1 | DIPLOMATE vertical, single row, 30 contacts. Check availability and sample fit. |
 | U1–U3 | [SN74LVC8T245PWR](https://www.ti.com/lit/ds/symlink/sn74lvc8t245.pdf) | TSSOP-24. Address, control and write data only. DIR strapped high. |
 | U4 | [SN74LVC541APWR](https://www.ti.com/lit/ds/symlink/sn74lvc541a.pdf) | TSSOP-20 at 3.3 V. Dedicated 5 V-tolerant read receiver. Both enables share RD_OE_N. |
 | U5, U6 | [SN74LVC1G125DBVR](https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf) | SOT-23-5 at 3.3 V. U5 drives DP, U6 receives QP. |
@@ -27,15 +28,40 @@ The polyester housing calls for wave processing. Review the assembly order.
 
 The drawing specifies 0.64 mm square mating posts. Measure SIPP leads,
 engagement, insertion force and continuity before trusting direct fit.
-An adapter with matching square posts could instead carry a SIMM edge socket.
-Allow one module at a time. The adapter needs retention, polarization,
-clearance and signal-integrity checks.
 
-[A-A-55162 table and vendor cross-reference](https://landandmaritimeapps.dla.mil/Downloads/MilSpec/Docs/A-A-55162/aa55162.pdf)
-identify AMP 821829-2 as a single-row SIMM socket candidate. The indexed
-text alone does not establish the peg locations or pin orientation.
-Obtain the dimensional figure, vendor drawing and a sample. Do not substitute
-the J1 hole pattern for this socket.
+### J4 direct edge socket
+
+The [1987 AMP IC Sockets catalog, p. 30](https://bitsavers.trailing-edge.com/components/amp/catalogs/1987_87-798_AMP_IC_Sockets.pdf#page=30)
+lists the **643930-1** tin-finish vertical DIPLOMATE. The [single-row board
+pattern and module drawing on p. 32](https://bitsavers.trailing-edge.com/components/amp/catalogs/1987_87-798_AMP_IC_Sockets.pdf#page=32)
+are the basis for the [J4 footprint](Tester.pretty/AMP_643930-1.kicad_mod).
+The [local 3D model](Tester.3dshapes/AMP_643930-1.wrl) represents the nominal
+envelope with simplified guides, latches and contacts. It is unsuitable for
+checking mating forces, ejector travel or tooling.
+
+| Feature | Drawing and layout decision |
+| --- | --- |
+| Socket body | 96.52 × 6.86 mm, height 12.95 mm, 89.26 mm slot |
+| Module | 88.90 mm long, 1.27 ±0.08 mm thick across contacts |
+| Contact holes | 30 on 2.54 mm pitch. Finished diameter 0.99 ±0.08 mm, selected copper land 1.80 mm |
+| Peg centers | 92.71 mm apart. Left peg 9.525 mm before first contact, right peg 9.525 mm beyond last |
+| Nonplated holes | Drawing calls for 0.062 and 0.093 inch with +0.002/−0 inch tolerance. Selected midrange targets 1.60 and 2.39 mm. Confirm finished tolerances with the fabricator |
+
+**Orientation hold.** The catalog hole view has the small peg on the left.
+It does not explicitly number the first hole. The layout assumes the small
+peg is beside contact 1 in top view. Before fabrication, check the exact
+connector against the [full-scale print](fit.svg) and use an unpowered
+breakout or dummy edge to verify keying and continuity end to end. Check
+asymmetric pins 2 (CAS), 9 (ground), 27 (RAS) and 29 (DP) in addition to
+both 5 V contacts. The supply pins alone cannot detect reversal. A generic
+30-pin socket or another AMP series may have different mounting holes.
+
+J4 and J1 are permanently in parallel, including CASP, DP, QP, the R20
+option on pin 24 and both protected supply contacts. **Insert one module
+only and disconnect power before changing it.** Both sockets energize
+together. Two modules could drive the bus at once. There is no socket
+selection in software. Check the empty connector's loading and reflections
+with each socket populated separately.
 
 ## Electrical checks
 
@@ -104,7 +130,7 @@ export with [connections.csv](connections.csv). `make render` exports review
 PDFs. `make validate` checks ERC, DRC and schematic parity. The [layout
 review](layout.md) describes the separate candidate rebuild.
 
-The 100 × 75 mm four-layer outline is provisional. Confirm host mounting,
+The 100 × 87 mm four-layer outline is provisional. Confirm host mounting,
 keep-outs and insertion clearance. Reserve probes for RAS, CAS, WE, CASP,
 DQ0, A0, clock, ground and switched 5 V. Verify the 3.3 V interface banks,
 power sequencing, translation delays, impedance and fault shutdown before

@@ -1,7 +1,8 @@
 # Raspberry Pi bench driver
 
 [pi.py](pi.py) controls the [Rev A firmware](../hardware/firmware.md).
-This is untested on physical hardware. Keep the board off the Pi until the
+This is untested on physical hardware. J1 (SIPP) and J4 (SIMM) are wired
+in parallel. Fit only one module and disconnect power before handling either. Keep the board off the Pi until the
 [power review](../hardware/power-and-fpga.md) and independent current-limited
 bench tests are complete. The regular [simulator](tester.py) needs no Pi packages.
 

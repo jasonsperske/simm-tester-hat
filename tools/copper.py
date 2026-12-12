@@ -42,6 +42,19 @@ PI_5V track 0 0.38 834 221 834 213
 PI_5V via 834 213""".splitlines())
 
 refine(routes)
+
+# The additional SIMM row is exactly 12 mm above J1. Power and ground
+# use the through pads and planes. Escape past the existing socket fanout.
+for pin in range(1,31):
+    pad = board.FindFootprintByReference("J4").FindPadByNumber(str(pin))
+    other = board.FindFootprintByReference("J1").FindPadByNumber(str(pin))
+    assert pad.GetNetCode() == other.GetNetCode()
+    name = pad.GetNetname().split('/')[-1]
+    if name in ("GND", "MOD_5V"):
+        continue
+    x = round((pad.GetPosition().x-90000000)/100000)
+    routes.append(f"{name} track 1 0.15 {x} 55 {x} -65")
+
 for line in routes:
     name,kind,*args=line.split()
     if kind=='via':
@@ -56,12 +69,12 @@ for line in routes:
         item.SetStart(at(x,y))
         item.SetEnd(at(u,v))
         item.SetWidth(round(float(width)*1e6))
-        item.SetLayer(p.F_Cu if layer=='0' else p.B_Cu)
+        item.SetLayer(p.F_Cu if layer=="0" else p.B_Cu)
     item.SetNet(nets[name])
     board.Add(item)
 
 
-for i,line in enumerate(['GND 0 0 1000 750']+Path('tools/planes.txt').read_text().splitlines()+extensions):
+for i,line in enumerate(['GND 0 -120 1000 750']+Path('tools/planes.txt').read_text().splitlines()+extensions+['MOD_5V 0 -120 1000 10']):
     name,x,y,u,v=line.split()
     zone=p.ZONE(board)
     zone.SetNet(nets[name])

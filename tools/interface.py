@@ -77,8 +77,13 @@ def generate(root, uid, signals):
         right += [(i,G,'power_in',G) for i in (11,12,13)]
         part(f'U{j+1}','LVC8T245','SN74LVC8T245PWR',
              'Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm',45+74*j,26,left,right)
-    part('J1','Socket30','PPTC301LFBN-RC','Tester:PPTC301LFBN-RC',270,26,[],
+    part('J1','Socket30','PPTC301LFBN-RC','Tester:PPTC301LFBN-RC',244,26,[],
          [(i+1,n,'passive',n) for i,n in enumerate(signals)])
+    part('J4','SIMM30','AMP 643930-1','Tester:AMP_643930-1',292,26,[],
+         [(i+1,n,'passive',n) for i,n in enumerate(signals)])
+    note(297,116,'J1 SIPP    /    J4 SIMM')
+    note(297,121,'Shared bus. Fit only ONE module.')
+    note(297,126,'Remove power before changing modules.')
     note(18,85,'02    READBACK AND PARITY     /     3.3 V')
     part('U4','LVC541A','SN74LVC541APWR','Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm',45,76,
          [(i+2,f'A{i+1}','input',n) for i,n in enumerate(data)] +

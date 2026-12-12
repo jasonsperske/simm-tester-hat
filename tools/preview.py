@@ -9,6 +9,7 @@ proxy = """
             (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 -90)))
 """
 source = source[:end] + proxy + source[end:]
+source = source.replace("${KIPRJMOD}/Tester.3dshapes", str(Path("hardware/Tester.3dshapes").resolve()))
 missing = "Oscillator.3dshapes/Oscillator_SMD_Abracon_ASE-4Pin_3.2x2.5mm.step"
 assert source.count(missing) == 1
 Path("build/preview.kicad_pcb").write_text(source.replace(

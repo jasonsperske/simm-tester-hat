@@ -10,10 +10,11 @@ Start with fast page mode (FPM). Investigate EDO compatibility separately.
 - [x] Compare FPGA pattern data with software and inject address and bit faults.
 - [x] Check J1 against the Sullins PCB drawing and audit 192 interface pins.
 - [x] Simulate single-word FPM accesses, refresh and abort. Synthesize for ECP5.
-- [ ] Confirm SIPP contact fit and obtain the AMP SIMM mounting drawing.
+- [x] Add the AMP 643930-1 direct SIMM socket from the AMP single-row drawing and route it in parallel with J1.
+- [ ] Check actual SIPP contact fit and SIMM peg orientation, keying, insertion clearance and continuity.
 - [x] Integrate three KiCad sheets with power gating and 51 ECP5 user pin assignments.
 - [x] Check schematic ERC, netlist, pad numbering and static permission logic.
-- [x] Place all 147 components, route the BGA and power planes and check schematic parity.
+- [x] Place all 148 components, route the BGA and power planes and check schematic parity.
 - [x] Integrate the FPGA SPI bridge, test fault shutdown and meet 25 MHz in nextpnr.
 - [ ] Review the rail budget, return paths, FPGA escape, reset and DP settling.
 - [x] Exercise the Pi command driver against simulated FPGA, including IRQ and fault reporting.
