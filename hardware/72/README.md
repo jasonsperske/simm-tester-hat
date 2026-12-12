@@ -23,7 +23,9 @@ motherboard memory configurations. Accelerator sockets are outside this target.
 | x36 | Four optional raw bits in the tester. No parity generation or consistency check. |
 | 1 and 2 MiB, including Chip RAM | Deferred until address mapping and refresh requirements are verified for specific parts. |
 
-The site displays individual transactions. It cannot determine the capacity, access time or
+The [two-channel scope](https://jasonsperske.github.io/simm-tester-hat/a4000.html)
+displays individual transactions. Select A or B and choose any J1 contact.
+Drag across the traces or use the slider to inspect one 40 ns sample at a time. It cannot determine the capacity, access time or
 A4000 compatibility of a physical module. Select only documented 5 V FPM organizations.
 J1 leaves pins 19 and 29 isolated, so modules requiring A10 or A11 cannot be fully addressed.
 Presence straps 67–70 are open on the tester.
@@ -48,7 +50,12 @@ place and route, PCB escape and signal integrity review.
 The protected power sheet carries forward Rev A values as a starting point.
 Measure startup, simultaneous switching, all-rank refresh current, regulator margins and
 fault shutoff with a current-limited fixture before connecting valuable memory.
-Recalculate the power budget and decoupling for this population. No PCB or fabrication files exist yet.
+Recalculate the power budget and decoupling for this population. The [top](board.png), [angled](angled.png) and [underside](underside.png)
+renders show all 196 BOM entries in an unrouted 128 × 104 mm placement study.
+The oscillator uses a package proxy. Socket latches, contacts and height are
+illustrative. The shared FPGA, power and host placements come from Rev A.
+Run `make previews72` to rebuild the temporary KiCad scene in `build/`.
+The scene has no traces or planes and is unsuitable for fabrication.
 
 ## Controller and verification
 

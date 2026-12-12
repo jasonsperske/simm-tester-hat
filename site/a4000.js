@@ -1,6 +1,12 @@
 'use strict';
 const el = id => document.getElementById(id);
-let pin = 40;
+let active='A', timer;
+const channels=['A','B'];
+for(const ch of channels){
+  simm.pins.forEach((net,i)=>el('ch'+ch).add(new Option((i+1)+' · '+net,i+1)));
+  el('ch'+ch).value=ch==='A'?40:2;
+  el('use'+ch).onclick=()=>{active=ch; draw()};
+}
 for(let m=15;m>0;m--){
   const bytes = [0,1,2,3].filter(i=>m & (1<<i));
   el('mask').add(new Option(m===15?'All bytes':'Byte '+bytes.join(' + '),m));
@@ -9,51 +15,81 @@ for(let n=72;n>=1;n--){
   const button=document.createElement('button');
   button.innerHTML=n+'<strong>'+simm.pins[n-1].replace('MOD_5V','5V')+'</strong>';
   button.id='pin'+n;
-  button.onclick=()=>{pin=n; draw()};
+  button.onclick=()=>{el('ch'+active).value=n; draw();
+    el('timing').scrollIntoView({block:'nearest'})};
   el('contacts').append(button);
 }
 
-function level(net,[addr,ras,cas,we,wr,rd,dp,word],parity){
-  const bit = Number(net.match(/\d+/)?.[0]);
-  const logic = value=>value?'H':'L';
-  if(net==='GND') return '0 V';
-  if(net==='MOD_5V') return '5 V';
-  if(net==='WE_N') return logic(we);
-  if(net.startsWith('RAS')) return logic(ras & (1<<bit));
-  if(net.startsWith('CAS')) return logic(cas & (1<<bit));
-  if(net.startsWith('A')) return logic(addr & (1<<bit));
-  if(net==='NC'||net.startsWith('PD')) return 'NC';
-  const check=net.startsWith('P');
-  if(check && !parity) return 'NC';
-  const lane=check?bit:Math.floor(bit/8);
-  const driven=!(check?dp:wr) || (!rd && !(cas & (1<<lane)));
-  if(!driven || word===null) return 'Z';
-  return logic(Math.floor(word/2**(check?32+bit:bit))%2);
+const contact=ch=>+el('ch'+ch).value;
+const netFor=ch=>simm.pins[contact(ch)-1];
+const scope=el('timing');
+const cursor=el('sample72');
+
+function trace(name,values,color){
+  const row=document.createElement('div');
+  row.className='trace72';
+  const sample=values[+cursor.value];
+  const y=v=>v==='H'||v==='5 V'?5:v==='L'||v==='0 V'?23:14;
+  const paths=values.map((v,i)=>{
+    const edge=i && values[i-1]!==v?'M'+i*10+' '+y(values[i-1])+'V'+y(v):'';
+    const dash=v==='NC'||v==='Z'?'stroke-dasharray="3 3"':'';
+    return '<path d="'+edge+'M'+i*10+' '+y(v)+'h10" '+dash+'/>';
+  });
+  row.style.color=color;
+  row.innerHTML='<span>'+name+'</span><b>'+sample+'</b>'+
+    '<svg viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">'+paths.join('')+'</svg>';
+  scope.append(row);
 }
 
 function draw(){
   const key=['write','rank','parity','mask'].map(id=>el(id).value).join('-');
   const frames=simm.cycles[key];
-  const signal=simm.pins[pin-1];
-  el('probe').textContent='Pin '+pin+' · '+signal;
-  for(let n=1;n<=72;n++) el('pin'+n).setAttribute('aria-pressed',n===pin);
-  const timing=el('timing');
-  timing.replaceChildren();
-  for(const net of new Set([signal,'RAS0_N','RAS1_N','RAS2_N','RAS3_N','CAS0_N','CAS1_N','CAS2_N','CAS3_N','WE_N','Time/ns'])){
-    const row=document.createElement('div');
-    row.className='trace72';
-    row.textContent=net;
-    frames.forEach((frame,i)=>{
-      const cell=document.createElement('span');
-      const state=net==='Time/ns'?i*40:level(net,frame,+el('parity').value);
-      cell.className=state==='H'?'high':state==='L'?'low':'';
-      cell.textContent=state;
-      row.append(cell);
-    });
-    timing.append(row);
+  const index=+cursor.value;
+  const states=net=>frames.map(f=>level(net,f,+el('parity').value));
+  for(const ch of channels) el('use'+ch).setAttribute('aria-pressed',active===ch);
+  for(let n=1;n<=72;n++){
+    const button=el('pin'+n);
+    button.setAttribute('aria-pressed',n===contact(active));
+    button.dataset.channels=channels.filter(c=>contact(c)===n).join('');
   }
-  el('reading').textContent='Row 0x'+frames[0][0].toString(16)+' · Column 0x'+frames[3][0].toString(16)+
-    ' · '+signal+' at 160 ns = '+level(signal,frames[4],+el('parity').value);
+  el('probe').textContent=channels.map(c=>c+' · '+contact(c)+' '+netFor(c)).join('   /   ');
+  scope.replaceChildren();
+  scope.style.setProperty('--sample',(index*10+5)+'%');
+  for(const ch of channels) trace(ch+' '+netFor(ch),states(netFor(ch)),ch==='A'?'var(--lime)':'var(--sig)');
+  for(const net of ['RAS0_N','RAS1_N','RAS2_N','RAS3_N','CAS0_N','CAS1_N','CAS2_N','CAS3_N','WE_N']){
+    trace(net,states(net),'#aab6c8');
+  }
+  el('stamp').textContent=index*40+' ns';
+  cursor.setAttribute('aria-valuetext',el('stamp').textContent);
+  el('reading').textContent='Addr 0x'+frames[index][0].toString(16).toUpperCase()+
+    ' · '+channels.map(c=>netFor(c)+' = '+states(netFor(c))[index]).join(' · ');
 }
-document.querySelectorAll('select').forEach(select=>select.onchange=draw);
+
+function pause(){
+  clearInterval(timer);
+  timer=null;
+  el('play').textContent='Play';
+}
+el('play').onclick=()=>{
+  if(timer) return pause();
+  el('play').textContent='Pause';
+  timer=setInterval(()=>{cursor.value=(+cursor.value+1)%10;draw()},550);
+};
+cursor.oninput=()=>{pause();draw()};
+function seek(event){
+  const box=scope.querySelector('svg').getBoundingClientRect();
+  cursor.value=Math.floor(10*(event.clientX-box.left)/box.width);
+  cursor.oninput();
+}
+scope.onpointerdown=event=>{
+  scope.setPointerCapture(event.pointerId);
+  seek(event);
+};
+scope.onpointermove=event=>{if(scope.hasPointerCapture(event.pointerId)) seek(event)};
+document.querySelectorAll('.controls select,.channels select').forEach(select=>select.onchange=draw);
+el('view').onchange=()=>{
+  const view=el('view');
+  el('render').alt='Unrouted 72-pin tester, '+view.selectedOptions[0].text+' view';
+  el('full').href=el('render').src='72-'+view.value+'.png';
+};
 draw();

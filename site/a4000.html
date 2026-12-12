@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIMM Tester · A4000 Fast RAM</title>
 <link rel="stylesheet" href="style.css"><link rel="icon" href="chip.svg">
-<script defer src="cycles.js"></script><script defer src="a4000.js"></script>
+<script defer src="cycles.js"></script><script defer src="levels72.js"></script><script defer src="a4000.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -14,7 +14,7 @@
 </div></header>
 <main class="wrap wide">
 <div class="intro"><div><h1>A4000 Fast RAM <span class="rev">DESIGN PREVIEW</span></h1>
-<p>Explore one 5 V FPM cycle. Select any socket contact to follow it through ten clock periods.</p></div></div>
+<p>Compare two J1 contacts across a 400 ns FPM transaction.</p></div></div>
 <article>
 <div class="controls">
 <label>Organization<select id="rank"><option value="0">4 MiB · rank 0</option><option value="1">8 MiB · rank 1</option></select></label>
@@ -22,15 +22,30 @@
 <label>Cycle<select id="write"><option value="0">Read</option><option value="1">Write</option></select></label>
 <label>Byte enable<select id="mask"></select></label>
 </div>
+</article>
+<div class="inspect72">
+<article class="scene72">
+<div class="head"><h2>Placement preview</h2><select id="view" aria-label="Board view"><option value="board">Top</option><option value="angled">Angled</option><option value="underside">Underside</option></select></div>
+<a id="full" href="72-board.png" target="_blank" rel="noopener"><img id="render" src="72-board.png" alt="Unrouted 72-pin tester, top view"></a>
+<p>Unrouted KiCad placement · illustrative J1 and oscillator. Select the image for full resolution.</p>
+</article>
+<article class="instrument">
+<div class="head"><h2>Logic scope</h2><span>25 MHz · 40 ns/div</span><button id="play">Play</button></div>
+<div class="channels">
+<label>A<select id="chA" aria-label="Channel A"></select></label>
+<label>B<select id="chB" aria-label="Channel B"></select></label>
+</div>
+<div id="timing" aria-label="Waveforms. Drag to inspect a sample"></div>
+<div class="scrub"><output id="stamp" for="sample72"></output><input type="range" id="sample72" min="0" max="9" value="4" aria-label="Clock sample"></div>
+<p id="reading" aria-live="polite"></p>
+</article>
+</div>
+<article>
 <div class="head"><h2>J1 · Socket contacts</h2><a href="72-bom.csv">BOM ↓</a><a href="72-pinout.csv">Pinout ↓</a></div>
+<div class="route72">Send contact to <button id="useA" aria-pressed="true">A</button><button id="useB" aria-pressed="false">B</button><span id="probe"></span></div>
 <div id="contacts"></div>
 <p>Contact numbers run right to left within each group. The grid groups pins for readability. <a href="72-fit.svg">Open the full-scale drill guide ↗</a></p>
 </article>
-<article>
-<div class="head"><h2 id="probe">Pin 40</h2><span>25 MHz · 40 ns/div</span></div>
-<div id="timing"></div>
-<p id="reading" aria-live="polite"></p>
-<p>Captured from the ECP5 RTL testbench with ideal memory. H and L are logic states. Z indicates an undriven line. Rails are nominal. Analog settling, current, and load-dependent voltage have yet to be characterized.</p>
-</article>
+<p>Drag the scope cursor or focus the slider and use the arrow keys. H and L indicate logic levels, Z means undriven and NC means unused. Dashed lines show inactive contacts. Supply rails are nominal. The RTL captures use ideal memory and omit analog settling and load-dependent voltage.</p>
 <p>First target · 4 MiB single-rank motherboard Fast RAM. The second rank and parity are experimental. A passing simulation cannot certify an individual SIMM or motherboard. <a href="https://github.com/jasonsperske/simm-tester-hat/tree/main/hardware/72">Read design notes ↗</a></p>
 </main></body></html>

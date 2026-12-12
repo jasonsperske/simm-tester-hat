@@ -77,3 +77,18 @@ test('72-pin captures cover both ranks and every nonempty byte selection',()=>{
     }
   }
 });
+
+test('72-pin scope distinguishes bus release, lane masks, parity and rails',()=>{
+  const {cycles,level}=vm.runInNewContext(read('cycles.js')+'\n'+read('levels72.js')+'\n;({cycles:simm.cycles,level})');
+  const readAll=cycles['0-0-0-15'];
+  assert.equal(level('CAS0_N',readAll[2],0),'H');
+  assert.equal(level('DQ0',readAll[2],0),'Z');
+  assert.equal(level('CAS0_N',readAll[4],0),'L');
+  assert.equal(level('DQ0',readAll[4],0),'L');
+  assert.equal(level('DQ0',cycles['0-0-0-2'][4],0),'Z');
+  assert.equal(level('P0',readAll[4],0),'NC');
+  assert.equal(level('P0',cycles['0-0-1-15'][4],1),'H');
+  assert.equal(level('P3',cycles['1-1-1-15'][4],1),'H');
+  assert.equal(level('MOD_5V',readAll[0],0),'5 V');
+  assert.equal(level('GND',readAll[0],0),'0 V');
+});

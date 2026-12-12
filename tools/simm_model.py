@@ -2,7 +2,7 @@
 from math import cos, sin, pi
 
 
-def model():
+def model(wide=False):
     # Body dimensions and post spacing from AMP 87-798 pp. 30, 32.
     # Guide, latch and contact profiles are illustrative.
     text = ['#VRML V2.0 utf8', '# 643930-1 visual approximation, not tooling data']
@@ -28,6 +28,31 @@ def model():
 
     def box(x1,x2,y1,y2,z1,z2,color="body"):
         prism(color,[(x1,y1),(x2,y1),(x2,y2),(x1,y2)],z1,z2)
+
+    if wide:
+        text[1] = "# E-tec 72-pin visual envelope. Illustrative latches and contacts."
+        box(-57.725,57.725,-3.675,3.675,.15,4)
+        box(-51,51,-.85,.85,4,4.1,"slot")
+        for sign in (-1,1):
+            a,b=sorted((sign*.85,sign*3.675))
+            box(-52,52,a,b,4,6)
+            for i in range(72):
+                x=47.625-1.27*i-(5.08 if i>=36 else 0)
+                a,b=sorted((sign*.82,sign*2.9))
+                box(x-.47,x+.47,a,b,6,6.1,"slot")
+                a,b=sorted((sign*.71,sign*2.54))
+                box(x-.25,x+.25,a,b,6.1,6.28,"metal")
+                if sign==1:
+                    y=-1.27 if i%2==0 else 1.27
+                    box(x-.2,x+.2,y-.2,y+.2,-3.5,.16,"metal")
+            a,b=sorted((sign*52,sign*57.725))
+            box(a,b,-3.675,3.675,4,15)
+            a,b=sorted((sign*50,sign*54))
+            box(a,b,-3.2,-1.4,6,14)
+            box(a,b,1.4,3.2,6,14)
+            box(a,b,-1.4,1.4,12,13,"metal")
+        box(-1,1,-.85,.85,4.1,6,"key")
+        return '\n'.join(text)+'\n'
 
     box(-11.43,85.09,-3.43,3.43,.15,3.7)
     box(-7.85,81.51,-.85,.85,3.7,3.8,"slot")

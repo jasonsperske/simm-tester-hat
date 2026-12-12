@@ -118,3 +118,10 @@ check72: | build
 	$(KICAD) sch export netlist --format kicadxml -o build/interface72.xml hardware/72/simm-tester.kicad_sch
 	python3 tools/check_pads.py build/interface72.xml "$(KICAD_FOOTPRINT_DIR)"
 	python3 tools/check72.py
+
+.PHONY: previews72
+previews72: check72
+	python3 tools/preview72.py
+	$(KICAD) pcb render --width 1600 --height 1200 --quality high --zoom 1.06 --background opaque -o hardware/72/board.png build/preview72.kicad_pcb
+	$(KICAD) pcb render --width 1800 --height 1200 --quality high --perspective --rotate 324,0,342 --zoom 0.75 --background opaque -o hardware/72/angled.png build/preview72.kicad_pcb
+	$(KICAD) pcb render --width 1500 --height 1100 --quality high --side bottom --rotate 338,0,12 --zoom 0.9 --background opaque -o hardware/72/underside.png build/preview72.kicad_pcb

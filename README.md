@@ -2,12 +2,30 @@
 
 ## 72-pin Amiga A4000 · active development
 
-[**Probe the 72-pin socket**](https://jasonsperske.github.io/simm-tester-hat/a4000.html) ·
+[**Open the 72-pin logic scope**](https://jasonsperske.github.io/simm-tester-hat/a4000.html) ·
 [Design and qualification plan](hardware/72/) · [Schematic](hardware/72/schematic.pdf) · [Draft BOM](hardware/72/bom.csv)
 
 The first target is a 4 MiB, 5 V FPM Fast RAM SIMM. The dedicated design has a
 KiCad schematic, candidate socket footprint and simulated ECP5 controller.
-Physical fit, PCB layout and host integration are pending.
+The views below show **unrouted placement** with an illustrative socket
+and oscillator. Physical fit, routing, power integrity and host integration
+are pending. Do not fabricate this preview.
+
+[![72-pin placement with a single vertical SIMM socket above the ECP5](hardware/72/angled.png)](hardware/72/angled.png)
+
+| Component side | Underside with Pi header |
+| :---: | :---: |
+| [![J1 and the read and write buffers](hardware/72/board.png)](hardware/72/board.png) | [![Pi header and bypass components](hardware/72/underside.png)](hardware/72/underside.png) |
+
+### Inspect a 72-pin read
+
+1. Open the [scope](https://jasonsperske.github.io/simm-tester-hat/a4000.html) with **4 MiB**, **×32**, **Read** and **All bytes** selected.
+2. Compare **A · pin 40 (CAS0_N)** and **B · pin 2 (DQ0)**. Drag the cursor from 80 to 160 ns. CAS0_N goes low and the example memory drives DQ0 low. Select **Byte 1** alone to see DQ0 stay undriven.
+3. Choose either channel and select another J1 contact, or use the channel menus. Press **Play** to loop the ten samples. Focus the slider and use the arrow keys to step by 40 ns.
+
+The waveforms use 120 simulated transactions with ideal memory. Z means
+undriven and NC means unused. The supply values are nominal. The 30-pin
+load model below applies only to Rev A.
 
 ## 30-pin SIMM and SIPP · Rev A
 
@@ -43,7 +61,7 @@ The KiCad views use an illustrative [AMP 643930-1 model](hardware/design.md#sock
 for J4 and representative bodies for J1 and Y1. See the [printable fit template](hardware/fit.svg),
 [power and routing review](hardware/layout.md) and [assembly and copper layers](hardware/layers.pdf).
 
-## Explore the board in your browser
+## Explore the 30-pin board in your browser
 
 The [interactive bench](https://jasonsperske.github.io/simm-tester-hat/) runs locally in your browser.
 Select a labeled pad or any socket contact, change the input voltage and
@@ -143,7 +161,8 @@ These are test cases, not a module compatibility list.
 | `make pcb-candidate` | Regenerate placement and copper under build/ with KiCad 9 pcbnew and C++17 |
 | `make netlist` | KiCad XML export compared with the connection table |
 | `make render` | KiCad 9 review PDFs in build/ |
-| `make previews` | Refresh three README images with KiCad 9 and its 3D models |
+| `make previews72` | Generate the unrouted 72-pin scene and three renders with KiCad, its Python bindings and 3D models |
+| `make previews` | Refresh three 30-pin README images with KiCad 9 and its 3D models |
 | `make board-review` | Check header geometry, mounting envelopes and critical traces with pcbnew |
 | `make plane-drop` | Estimate In2 DC loss using pcbnew, NumPy and SciPy |
 | `make pads` | KiCad netlist and pad numbers for all 148 component instances |
