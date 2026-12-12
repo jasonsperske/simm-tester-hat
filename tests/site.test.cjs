@@ -1,0 +1,58 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const read = name => fs.readFileSync('build/pages/'+name,'utf8');
+const {board,simulate} = vm.runInNewContext(read('board-data.js')+'\n'+read('model.js')+'\n;({board,simulate})');
+const bench = opts=>simulate({load:450,supply:500,power:true,socket:'J4',mode:'Read',...opts});
+
+test('all placements and do-not-populate status match the CSV',()=>{
+  const csv=read('bom.csv').trim().split(/\r?\n/);
+  assert.equal(csv.length,149);
+  assert.equal(board.parts.length,148);
+  assert.equal(board.parts.filter(p=>p.fit==='DNP').length,1);
+  assert.ok(csv.some(line=>line.startsWith('R20,') && line.endsWith(',DNP')));
+});
+test('the socket selector projects the same 30 nets with a 12 mm offset',()=>{
+  for(let i=1;i<=30;i++){
+    const [na,xa,ya]=board.pads['J1.'+i], [nb,xb,yb]=board.pads['J4.'+i];
+    assert.equal(na,nb);assert.equal(xa,xb);assert.equal(ya-yb,12);
+    for(const mode of Object.keys(board.frames)){
+      const sim=bench({mode});
+      for(let t=0;t<48;t++){
+        const {voltage,level}=sim.read('J4.'+i,t);
+        assert.ok(level==='Z'?voltage===null:Number.isFinite(voltage));
+      }
+    }
+  }
+});
+test('switch and shunt cause load-dependent drop with distinct J1 and J4 paths',()=>{
+  const a=bench(),b=bench({load:950});
+  assert.ok(b.read('J4.1',0).voltage<a.read('J4.1',0).voltage);
+  assert.equal(a.read('J2.2',0).voltage,5);
+  assert.equal(a.read('J3.2',0).voltage,0);
+  assert.ok(Math.abs(a.read('R48.1',0).voltage-a.read('R48.2',0).voltage-.009)<1e-10);
+  assert.ok(bench({socket:'J1'}).moduleV>a.moduleV);
+});
+test('overload, undervoltage, power off and explicit restart',()=>{
+  const tripped=bench({load:1295});
+  assert.equal(tripped.trip,'Overcurrent');
+  assert.equal(tripped.moduleV,0);
+  assert.equal(tripped.logic('RAS_N',6),null);
+  assert.equal(tripped.logic('BUS_BLOCK',10),1);
+  assert.equal(bench({trip:tripped.trip}).online,false);
+  assert.equal(bench({supply:450}).trip,'Undervoltage');
+  assert.equal(bench({power:false}).read('C48.1',0).voltage,0);
+  assert.equal(bench({trip:null}).online,true);
+});
+test('captured read/write timing, startup refresh and high impedance',()=>{
+  const r=bench(), w=bench({mode:'Write'}), f=bench({mode:'Refresh'});
+  assert.equal(r.read('R7.2',10).level,'LOW');
+  assert.equal(r.read('R8.2',10).level,'HIGH');
+  assert.equal(w.read('R8.2',10).level,'LOW');
+  assert.equal(r.read('U4.2',0).level,'Z');
+  assert.equal(r.read('U4.2',10).level,'HIGH');
+  assert.equal(r.read('J4.24',10).level,'Z');
+  assert.equal(w.read('J4.29',10).level,'HIGH');
+  for(let t=0;t<48;t++) assert.equal(f.logic('CAS_N',t),1);
+});

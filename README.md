@@ -1,5 +1,7 @@
 # SIMM Tester HAT
 
+[**Open the virtual bench**](https://jasonsperske.github.io/simm-tester-hat/) · [Bill of materials](https://jasonsperske.github.io/simm-tester-hat/#bom) · [Model and references](https://jasonsperske.github.io/simm-tester-hat/#reference)
+
 A Raspberry Pi add-on for testing 5 V 30-pin SIMM and SIPP DRAM.
 Revision A targets 256 KiB through 16 MiB with optional independent parity.
 The Pi sends commands over SPI and reports results. The ECP5 FPGA handles
@@ -29,6 +31,26 @@ share power and signals. There is no interlock against dual insertion.
 The KiCad views use an illustrative [AMP 643930-1 model](hardware/design.md#socket-evidence)
 for J4 and representative bodies for J1 and Y1. See the [printable fit template](hardware/fit.svg),
 [power and routing review](hardware/layout.md) and [assembly and copper layers](hardware/layers.pdf).
+
+## Explore the board in your browser
+
+The [interactive bench](https://jasonsperske.github.io/simm-tester-hat/) runs locally in your browser.
+Select a labeled pad or any socket contact, change the input voltage and
+module load, then pause the logic analyzer to compare a sample across
+signals. Try 1,300 mA to simulate a switch trip. Reduce the load and select
+**Re-arm** to resume. The voltage model estimates steady-state behavior.
+The digital captures come from the Verilog controller with example data.
+No physical device is connected.
+
+The BOM groups the board placements by value, footprint, side and assembly
+status. Download the full CSV for one row per reference. The draft includes
+generic part values and an unpopulated option.
+
+To preview changes, run `make site` with Python 3, Icarus Verilog and
+Node.js 20+ installed. Then run `python3 -m http.server 8000 --directory build/pages`
+and open http://localhost:8000. [GitHub Actions](.github/workflows/pages.yml)
+builds and tests pull requests, and publishes from main. Refresh the KiCad
+renderings and plane estimates when board geometry changes.
 
 ## Simulate a 30-pin module
 

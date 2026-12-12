@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMM Tester · Virtual bench</title>
+<meta name="description" content="Probe the open hardware SIMM Tester HAT, inspect DRAM timing and explore the Rev A bill of materials.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="chip.svg">
+<script defer src="board-data.js"></script><script defer src="model.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="#bench"><img src="chip.svg" width="36" height="36" alt="">SIMM Tester<span>HAT</span></a>
+<nav><a href="#bench"><i data-icon="wave"></i>Virtual bench</a><a href="#bom"><i data-icon="list"></i>Bill of materials</a><a href="#reference"><i data-icon="book"></i>Reference</a></nav>
+<a class="git" href="https://github.com/jasonsperske/simm-tester-hat"><i data-icon="git"></i>GitHub<i data-icon="external"></i></a>
+</div></header>
+<main class="wrap">
+<section id="bench">
+<div class="intro">
+<div><h1>Virtual bench <span class="rev">REV A</span></h1><p>Select a point on the board to probe its voltage or signal.</p></div>
+<div class="actions"><button id="reset"><i data-icon="reset"></i>Reset</button><button id="power" aria-pressed="true"><i data-icon="power"></i><span>Power on</span></button></div>
+</div>
+<div class="bench-grid">
+<article class="board">
+<div class="head"><h2><i data-icon="chip"></i>Board explorer</h2><label class="switch"><input id="labels" type="checkbox" checked><span></span>Labels</label><button class="square" id="expand" title="Expand board" aria-label="Expand board"><i data-icon="expand"></i></button></div>
+<div class="canvas" id="canvas">
+<div id="assembly"><img src="board.png" alt="SIMM Tester HAT, top side, SIMM and SIPP sockets above the ECP5"></div>
+<svg id="leaders" aria-hidden="true"></svg>
+<div id="points"></div>
+</div>
+<output id="zoomReadout"></output><div class="legend"><span><b></b>Power</span><span><b></b>Signal</span><span><b></b>Selected</span><small>100 × 87 mm</small></div>
+</article>
+<aside>
+<article class="readout">
+<div class="head"><h2><i data-icon="probe"></i>Probe readout</h2><span class="status" id="status"></span></div>
+<div class="pad">
+<select id="probe" aria-label="Probe point"></select>
+<div class="meter"><div><strong id="voltage"></strong> <em>V</em></div><span id="level"></span></div>
+<div class="meter-line"><div></div></div>
+<div class="sub"><span id="node"></span><span id="detail"></span></div>
+</div>
+</article>
+<article class="controls">
+<div class="head"><h2><i data-icon="controls"></i>Test conditions</h2><a href="#reference" title="About the model" aria-label="About the model"><i data-icon="info"></i></a></div>
+<div class="pad">
+<div class="fields"><label>Module<select id="socket"><option value="J4">SIMM · J4</option><option value="J1">SIPP · J1</option></select></label>
+<label>Operation<select id="mode"><option>Read</option><option>Write</option><option>Refresh</option><option>Idle</option></select></label></div>
+<label class="range">Module load <output id="ma" for="load"></output><input type="range" id="load" min="0" max="1500" step="5" value="450"></label>
+<label class="range">Input voltage <output id="vin" for="supply"></output><input id="supply" type="range" min="450" max="525" step="1" value="500"></label>
+<div id="fault" role="alert" hidden></div>
+</div></article>
+</aside>
+</div>
+<article class="scope">
+<div class="head"><h2><i data-icon="wave"></i>Logic analyzer</h2>
+<span class="timebase">25 MHz <span>·</span> 40 ns / cycle</span>
+<button id="play"><i data-icon="pause"></i><span>Pause</span></button></div>
+<div class="trace-grid">
+<div id="channels"></div>
+<div id="plot"><svg id="traces" preserveAspectRatio="none"></svg><div id="cursor"><span></span></div><input type="range" min="0" max="47" step="1" value="0" id="sample" aria-label="Timing cursor"></div>
+</div>
+<div class="scope-bottom"><span id="capture"></span><span>Drag the cursor to inspect a sample.</span></div>
+</article>
+<p class="notice"><i data-icon="info"></i>Simulation only. Voltages are estimates. Signal timing comes from the FPGA model. <a href="#reference">Model assumptions</a></p>
+</section>
+<section id="bom" hidden>
+<div class="intro"><div><h1>Bill of materials <span class="rev">REV A</span></h1><p id="totals"></p></div><a class="button primary" href="bom.csv" download="simm-tester-rev-a.csv"><i data-icon="download"></i>Download CSV</a></div>
+<article class="bom-card">
+<div class="filters"><label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search components" placeholder="Search part, reference or footprint"></label><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="fit" aria-label="Assembly"><option value="">All placements</option><option value="Fit">Fitted</option><option value="DNP">Do not populate</option></select></div>
+<div class="sub results" id="results" aria-live="polite"></div>
+<div class="table-wrap"><table><thead><tr><th>Part / value</th><th>Reference</th><th>Qty</th><th>Footprint</th><th>Side</th><th>Fit</th></tr></thead><tbody id="parts"></tbody></table></div>
+</article>
+<p class="notice">Design BOM from KiCad. Some entries specify values and packages only. DNP means do not populate. Confirm sourcing and fit before ordering.</p>
+</section>
+<section id="reference" hidden>
+<div class="intro"><div><h1>Reference <span class="rev">REV A</span></h1><p>Design files, simulation limits and project documentation.</p></div></div>
+<div class="docs">
+<article><img src="angled.png" alt="Angled KiCad render of the dual-socket board">
+<div class="pad"><h2>30-pin SIMM / SIPP tester</h2><p>This Raspberry Pi add-on uses an ECP5 to test 5 V asynchronous DRAM. The intended first test is 256 KiB FPM with optional parity. J4 takes a SIMM edge and J1 takes posts.</p><p><strong>Engineering draft. Do not fabricate.</strong> The socket model is illustrative. Verify pin 1, mating and power integrity on hardware. Both sockets share power and all signals. Fit one module only, with power disconnected.</p>
+<div id="resources"></div></div></article>
+<article class="pad notes"><h2>How the bench works</h2>
+<h3>Virtual probes</h3><p>Markers project existing component pads onto the top view. They are simulated electrical nodes, including some under parts. The probe list also includes every pin of the selected socket. J1 and J4 share the same nets. Status and settings apply only to this tab.</p>
+<h3>Voltage model</h3><p>Module load is a requested current for the entire switched branch. The model scales the <a href="plane-drop.csv">18 µm copper estimates</a> linearly, with a fixed 790 mA background input, an assumed 0.10 Ω switch path and the 20 mΩ shunt R48. The SIMM and SIPP rows use separate plane estimates. Core and I/O rails use nominal converter outputs less the modeled plane loss at fixed design loads. Auxiliary voltage is nominal.</p>
+<p>Below 4.58 V at the supervisor, the model removes module power. At 1,295 mA it models a typical switch trip. Reduce the load or adjust input, then re-arm. These are illustrative steady states. No startup delays, tolerance, transient response, thermal behavior, ground drop or driver software limits are simulated.</p>
+<h3>Signal model</h3><p>Read, write, startup refresh and idle captures come from Icarus Verilog running the project controller. Playback loops 24 cycles at a slowed rate. Refresh shows the initial RAS-only sequence. Idle shows a quiet interval between refreshes. A row of 0x155, column 0x0AA and x9 data 0x1A5 illustrate transfers.</p>
+<p>Traces show ideal logic. The modeled high level tracks the relevant supply or the 3.3 V parity driver. Read data is assumed valid during active CAS. Z marks a released line without a driven voltage. Weak pull resistors and leakage are omitted. The FAULT_N indicator represents the trip cause, not the pin level after clearing the switch. Pin 24 is isolated by R20. The bench omits ringing, propagation delays and real module behavior. It cannot certify a module, timing margin or safe operating limit.</p>
+</article>
+</div>
+</section>
+</main>
+<footer class="wrap"><span>SIMM Tester HAT · Open hardware</span><a href="https://github.com/jasonsperske/simm-tester-hat/blob/main/hardware/LICENSE">CERN-OHL-P-2.0</a><a href="https://github.com/jasonsperske/simm-tester-hat/blob/main/LICENSE">MIT</a></footer>
+</body>
+</html>

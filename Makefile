@@ -94,3 +94,8 @@ board-review: drc
 plane-drop: | build
 	python3 tools/plane_drop.py > build/plane-drop.csv
 	cat build/plane-drop.csv
+
+.PHONY: site
+site:
+	python3 tools/site.py
+	node tests/site.test.cjs
