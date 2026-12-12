@@ -1,6 +1,6 @@
 # 72-pin A4000 SIMM tester
 
-**Active design · schematic and controller prototype.** This is a separate PCB target.
+**First routed engineering draft. Do not fabricate.** This is a separate PCB target.
 The existing 30-pin PCB, Pi SPI protocol and bitstream cannot run this interface.
 
 [Probe J1](https://jasonsperske.github.io/simm-tester-hat/a4000.html) ·
@@ -37,7 +37,7 @@ is the standard vertical version. The component-side drawing has pin 1 at lower 
 Print the guide at 100%, check its 50 mm scale, then check all 72 tails, the key and the three pegs
 against a purchased sample. The two 44.45 mm contact spans are separated by 6.35 mm.
 The 1.65 mm pad diameter is a design choice. Confirm finished hole tolerances,
-insertion sweep, latch clearance and access around the Pi before placement.
+insertion sweep, latch clearance and access around the Pi before ordering.
 
 The [Micron x32 table](https://www.pjrc.com/mp3/simm/dm53.pdf) provides the baseline.
 The [x36 table](https://www.pjrc.com/mp3/simm/dm45.pdf) supplies the parity convention only.
@@ -45,17 +45,63 @@ DQ0–31 use zero-based byte ordering. P0–3 occupy pins 36, 37, 35 and 38 resp
 U20–22 translate address and strobes. U23–27 drive writes, U28–32 receive reads.
 U17 gates the five enables. The [ball map](fpga-pins.csv) and [LPF](constraints/board.lpf)
 reserve 108 user I/Os including host and controls. Assignments are provisional pending FPGA
-place and route, PCB escape and signal integrity review.
+place and route and signal integrity review.
 
 The protected power sheet carries forward Rev A values as a starting point.
 Measure startup, simultaneous switching, all-rank refresh current, regulator margins and
 fault shutoff with a current-limited fixture before connecting valuable memory.
-Recalculate the power budget and decoupling for this population. The [top](board.png), [angled](angled.png) and [underside](underside.png)
-renders show all 196 BOM entries in an unrouted 128 × 104 mm placement study.
-The oscillator uses a package proxy. Socket latches, contacts and height are
-illustrative. The shared FPGA, power and host placements come from Rev A.
-Run `make previews72` to rebuild the temporary KiCad scene in `build/`.
-The scene has no traces or planes and is unsuitable for fabrication.
+Recalculate the power budget and decoupling for this population.
+
+## First routed PCB
+
+[Editable PCB](simm-tester.kicad_pcb) · [Assembly and copper PDF](layers.pdf) ·
+[Top](board.png) · [Angled](angled.png) · [Underside](underside.png)
+
+The 128 × 104 mm outline carries all 196 BOM entries and four mounting holes.
+The Pi connector is on the underside. The clock, FPGA, Pi and regulator
+placements use Rev A as a starting point. The memory buffers follow the J1
+byte groups, with a separate parity bank. The [91 memory I/O assignments](memory-io.csv)
+drive both the generated FPGA sheet and the LPF. The Pi and configuration
+assignments remain unchanged. The renders use an oscillator package proxy
+and illustrative J1 latches, contacts and height.
+
+The four-layer routing trial left open connections. The six-layer draft
+uses four signal layers and two plane layers. Confirm the dielectric stack,
+via capabilities and cost with a fabricator before committing to this choice.
+
+| Layer | Use |
+| --- | --- |
+| F.Cu | Parts, short clock, regulator bypass loops and signals |
+| In1.Cu | Ground plane |
+| In2.Cu and In3.Cu | Signal routing and FPGA escape |
+| In4.Cu | 3.3 V with islands for Pi 5 V, switched module 5 V and core 1.1 V |
+| B.Cu | Signal routing, Pi connector and FPGA bypass components |
+
+The first pass has 3,412 trace segments and 904 through vias. The rule set
+uses 0.125 mm minimum clearance, 0.13 mm signal traces and 0.40 mm vias with
+0.20 mm drills. The resulting 0.10 mm annular ring needs fabrication review.
+R48 has separate top-side sense takeoffs to U13. The high-current paths,
+via current capacity and converter stability still need verification.
+
+### Routing review
+
+The [geometry report](critical.csv) measures total copper length per net.
+For branched nets this includes all branches. The script samples the
+centerline at intervals of at most 0.05 mm against the adjacent filled
+plane, including holes in the plane around vias. These measurements do
+not establish impedance, propagation delay or signal integrity.
+
+* CLK25 stays on the top layer for 6.40 mm with ground underneath and no vias.
+* Review RD_OE_N first. Its branches total 166.97 mm and use 16 vias.
+  Check skew across the five read buffers and the return paths at plane changes.
+* Inspect WR_OE_N, the module strobes and FLASH_CLK for reference changes.
+  Measure ringing, setup and hold at J1 before qualifying a SIMM.
+
+Use `make review72` to check the tracked PCB with KiCad 9 and its Python
+bindings. Run `make pcb-candidate72` with a C++17 compiler to regenerate
+the layout separately under `build/candidate72/`. It reads the existing
+30-pin board for placement anchors. Inspect any changes before replacing
+the tracked PCB. Run `make layers72 previews72` to update the PDF and renders.
 
 ## Controller and verification
 
@@ -76,4 +122,4 @@ The [testbench](../../tests/simm72_tb.sv) uses a single word per rank at a fixed
 and column. It covers all 15 nonzero byte masks, two ranks, parity on/off, read and write,
 refresh wrap and asynchronous isolation. Synthesis covers the controller alone.
 Next steps are address-alias and retention tests, a wide host transaction format,
-board-level ECP5 integration, physical socket checks and PCB layout.
+board-level ECP5 integration, socket fit checks and electrical review of the routed PCB.

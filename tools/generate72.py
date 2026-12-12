@@ -3,6 +3,7 @@ import csv
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
 from interface import generate
+from simm_model import model
 from system import ENABLES, G, V, P, I, O, S, array
 
 ROOT = Path(__file__).resolve().parents[1] / 'hardware' / '72'
@@ -48,6 +49,10 @@ def socket():
             shape = 'rect' if n==1 else 'circle'
             mod.append(f'(pad "{n}" thru_hole {shape} (at {x} {y}) (size 1.65 1.65) (drill 1) (layers "*.Cu" "*.Mask"))')
             fit.append(f'<circle cx="{x}" cy="{y}" r=".5"/>')
+    shapes = ROOT/'Tester72.3dshapes'
+    shapes.mkdir(exist_ok=True)
+    (shapes/(NAME+'.wrl')).write_text(model(wide=True))
+    mod.append('(model "${KIPRJMOD}/Tester72.3dshapes/'+NAME+'.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
     (lib/(NAME+'.kicad_mod')).write_text('\n'.join(mod+[')','']))
     (ROOT/'fit.svg').write_text('\n'.join(fit+['</g></svg>','']))
 

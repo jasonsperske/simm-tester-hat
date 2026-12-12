@@ -5,13 +5,19 @@
 [**Open the 72-pin logic scope**](https://jasonsperske.github.io/simm-tester-hat/a4000.html) ·
 [Design and qualification plan](hardware/72/) · [Schematic](hardware/72/schematic.pdf) · [Draft BOM](hardware/72/bom.csv)
 
-The first target is a 4 MiB, 5 V FPM Fast RAM SIMM. The dedicated design has a
-KiCad schematic, candidate socket footprint and simulated ECP5 controller.
-The views below show **unrouted placement** with an illustrative socket
-and oscillator. Physical fit, routing, power integrity and host integration
-are pending. Do not fabricate this preview.
+The first target is a 4 MiB, 5 V FPM Fast RAM SIMM. The [six-layer KiCad board](hardware/72/simm-tester.kicad_pcb)
+places 196 components on a 128 × 104 mm outline. This first routing pass
+has zero KiCad DRC violations, opens or schematic mismatches.
 
-[![72-pin placement with a single vertical SIMM socket above the ECP5](hardware/72/angled.png)](hardware/72/angled.png)
+[Inspect the copper and assembly layers](hardware/72/layers.pdf) ·
+[Review the clock and strobe routing](hardware/72/critical.csv) ·
+[Open the KiCad project](hardware/72/simm-tester.kicad_pro)
+
+**Engineering draft. Do not fabricate.** Verify the fabrication rules, return
+paths, module power budget, physical fit and board-level firmware before
+ordering. The socket and oscillator bodies in the renders are illustrative.
+
+[![Routed 72-pin board with a single vertical SIMM socket above the ECP5](hardware/72/angled.png)](hardware/72/angled.png)
 
 | Component side | Underside with Pi header |
 | :---: | :---: |
@@ -161,7 +167,10 @@ These are test cases, not a module compatibility list.
 | `make pcb-candidate` | Regenerate placement and copper under build/ with KiCad 9 pcbnew and C++17 |
 | `make netlist` | KiCad XML export compared with the connection table |
 | `make render` | KiCad 9 review PDFs in build/ |
-| `make previews72` | Generate the unrouted 72-pin scene and three renders with KiCad, its Python bindings and 3D models |
+| `make pcb-candidate72` | Rebuild the 72-pin layout in build/candidate72 and check it against the schematic |
+| `make review72` | Check the 72-pin board and compare measured trace geometry with the tracked report |
+| `make layers72` | Refresh the eight-page assembly and copper PDF |
+| `make previews72` | Render three views from the checked-in 72-pin PCB with KiCad and its 3D models |
 | `make previews` | Refresh three 30-pin README images with KiCad 9 and its 3D models |
 | `make board-review` | Check header geometry, mounting envelopes and critical traces with pcbnew |
 | `make plane-drop` | Estimate In2 DC loss using pcbnew, NumPy and SciPy |

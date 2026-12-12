@@ -89,7 +89,7 @@ scope.onpointermove=event=>{if(scope.hasPointerCapture(event.pointerId)) seek(ev
 document.querySelectorAll('.controls select,.channels select').forEach(select=>select.onchange=draw);
 el('view').onchange=()=>{
   const view=el('view');
-  el('render').alt='Unrouted 72-pin tester, '+view.selectedOptions[0].text+' view';
+  el('render').alt='Six-layer 72-pin tester, '+view.selectedOptions[0].text+' view';
   el('full').href=el('render').src='72-'+view.value+'.png';
 };
 draw();

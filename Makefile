@@ -125,3 +125,27 @@ previews72: check72
 	$(KICAD) pcb render --width 1600 --height 1200 --quality high --zoom 1.06 --background opaque -o hardware/72/board.png build/preview72.kicad_pcb
 	$(KICAD) pcb render --width 1800 --height 1200 --quality high --perspective --rotate 324,0,342 --zoom 0.75 --background opaque -o hardware/72/angled.png build/preview72.kicad_pcb
 	$(KICAD) pcb render --width 1500 --height 1100 --quality high --side bottom --rotate 338,0,12 --zoom 0.9 --background opaque -o hardware/72/underside.png build/preview72.kicad_pcb
+
+BOARD72 = hardware/72/simm-tester.kicad_pcb
+.PHONY: drc72 pcb-candidate72 layers72
+validate: drc72
+drc72: | build
+	$(KICAD) pcb drc --schematic-parity --exit-code-violations -o build/drc72.rpt $(BOARD72)
+
+# Always regenerate separately so that edits in the working board survive.
+pcb-candidate72: check72
+	KICAD_FOOTPRINT_DIR="$(KICAD_FOOTPRINT_DIR)" python3 tools/layout72.py
+	python3 tools/pads72.py
+	$(CXX) -O3 -std=c++17 -DSIMM72 tools/route.cpp -o build/route72
+	build/route72
+	python3 tools/copper72.py
+	$(KICAD) pcb drc --schematic-parity --exit-code-violations -o build/candidate72.rpt build/candidate72/simm-tester.kicad_pcb
+
+layers72: | build
+	$(KICAD) pcb export pdf --mode-multipage --layers F.Fab,F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,B.Fab --common-layers Edge.Cuts -o build/layers72/ $(BOARD72)
+	cp build/layers72/simm-tester.pdf hardware/72/layers.pdf
+
+.PHONY: review72
+review72: drc72
+	python3 tools/review72.py
+	diff -u hardware/72/critical.csv build/critical72.csv

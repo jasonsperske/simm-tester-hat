@@ -46,10 +46,15 @@ def fpga(part,note,root,memory_io=None):
                  'M10':('TDO',O),'T10':('TCK',I),'R11':('TDI',I),'T11':('TMS',I),
                  'T7':('FLASH_SO',I),'T8':('FLASH_SI',O),'N8':('FLASH_CS_N',O)}
     if memory_io:
-        free = (ball for ball,r in balls.items() if ball not in io and ball not in dedicated
-                and r['function'].startswith(('PL','PR','PT','PB')) and r['alternate']=='-')
-        for net,kind in memory_io:
-            group(next(free),[net],kind)
+        # The wide variant fans out toward the translators along the socket edge.
+        kinds = dict(memory_io)
+        with (root/'memory-io.csv').open() as f:
+            for row in csv.DictReader(f):
+                ball,net = row['ball'],row['net']
+                assert ball not in dedicated and balls[ball]['alternate']=='-'
+                assert balls[ball]['function'].startswith(('PL','PR','PT','PB'))
+                group(ball,[net],kinds.pop(net))
+        assert not kinds
     else:
         group('A2 A3 B3 A4 E4 C4 D4 B4 E5 C5 D5 B5',
               [f'F_A{i}' for i in range(12)],O)

@@ -8,7 +8,7 @@
       "rules": {
         "min_clearance": 0.125,
         "min_track_width": 0.125,
-        "min_via_diameter": 0.45,
+        "min_via_diameter": 0.4,
         "min_through_hole_diameter": 0.2,
         "min_via_annular_width": 0.1,
         "min_hole_clearance": 0.15,
@@ -36,7 +36,7 @@
         "priority": 2147483647,
         "schematic_color": "rgba(0, 0, 0, 0.000)",
         "track_width": 0.13,
-        "via_diameter": 0.45,
+        "via_diameter": 0.4,
         "via_drill": 0.2,
         "wire_width": 6
       }

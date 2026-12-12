@@ -80,4 +80,5 @@
 (pad "70" thru_hole circle (at -45.085 -1.27) (size 1.65 1.65) (drill 1) (layers "*.Cu" "*.Mask"))
 (pad "71" thru_hole circle (at -46.355 1.27) (size 1.65 1.65) (drill 1) (layers "*.Cu" "*.Mask"))
 (pad "72" thru_hole circle (at -47.625 -1.27) (size 1.65 1.65) (drill 1) (layers "*.Cu" "*.Mask"))
+(model "${KIPRJMOD}/Tester72.3dshapes/SM1-072-TV99-99_1M.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

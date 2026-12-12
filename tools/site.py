@@ -87,7 +87,7 @@ print(f"Built {out} with {len(parts)} placements, {len(pads)} pads and four RTL 
 
 # Capture the same transactions checked by the self-testing memory model.
 variant = hw/'72'
-for asset in ('fit.svg','schematic.pdf','pinout.csv','bom.csv','board.png','angled.png','underside.png'):
+for asset in ('fit.svg','schematic.pdf','pinout.csv','bom.csv','layers.pdf','board.png','angled.png','underside.png'):
     shutil.copy(variant/asset, out/('72-'+asset))
 trace72 = build/'site72_tb'
 subprocess.run(['iverilog','-g2012','-s','simm72_tb','-o',trace72,
