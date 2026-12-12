@@ -1,4 +1,6 @@
-"""Generate planning drawings only. No footprints or manufacturing outputs."""
+"""Generate the interface sheet and preliminary board. No fabrication outputs."""
+from interface import generate
+from socket30 import NAME, footprint
 import csv
 from pathlib import Path
 from uuid import NAMESPACE_URL, uuid5
@@ -25,7 +27,7 @@ pcb = ['(kicad_pcb (version 20240108) (generator "simm_plan")',
        '(setup (pad_to_mask_clearance 0)) (net 0 "")',
        '(gr_rect (start 90 60) (end 190 135) (stroke (width 0.1) (type default)) (fill none) (layer "Edge.Cuts"))']
 for x, y, w, h, label in [
-    (3, 3, 94, 16, "30-pin SIMM / SIPP   |   one module"),
+    (3, 10, 94, 9, "SIPP candidate / SIMM adapter"),
     (3, 21, 30, 11, "Address + control"),
     (35, 21, 30, 11, "DQ0-7 + DP / QP"),
     (67, 21, 30, 11, "5 V switch + sense"),
@@ -38,43 +40,20 @@ for x, y, w, h, label in [
     x, y = x + 90, y + 60
     pcb.append(f'(gr_rect (start {x} {y}) (end {x+w} {y+h}) (stroke (width 0.2) (type default)) (fill none) (layer "Dwgs.User"))')
     pcb.append(f'(gr_text "{label}" (at {x+w/2} {y+h/2}) (layer "Dwgs.User") (effects (font (size 1 1) (thickness 0.16))))')
-pcb.append('(gr_text "REV A   /   CONCEPT ONLY   /   NO FOOTPRINTS OR ROUTING" (at 140 132) (layer "Dwgs.User") (effects (font (size 1.1 1.1) (thickness 0.2))))')
-output("pcb", pcb)
+pcb.append('(gr_text "REV A   /   CONCEPT ONLY   /   UNROUTED" (at 140 132) (layer "Dwgs.User") (effects (font (size 1.1 1.1) (thickness 0.2))))')
 
-font = '(effects (font (size 1.27 1.27)))'
-sch = ['(kicad_sch (version 20231120) (generator "simm_plan")',
-       f'(uuid "{uid("sheet")}") (paper "A4")',
-       '(title_block (title "SIMM / SIPP - logical socket interface only") (rev "A draft"))',
-       '(lib_symbols (symbol "Tester:Module30" (in_bom no) (on_board no)',
-       f'(property "Reference" "J" (at 0 41.91 0) {font})',
-       f'(property "Value" "Module30" (at 0 -41.91 0) {font})',
-       '(symbol "Module30_1_1" (rectangle (start -10.16 39.37) (end 10.16 -39.37) (stroke (width 0.254) (type default)) (fill (type background)))']
-for i, pin in enumerate(pins):
-    sch.append(f'(pin passive line (at 15.24 {36.83-i*2.54:.2f} 180) (length 5.08) (name "{pin["signal"]}" {font}) (number "{i+1}" {font}))')
-sch.extend([')))',
-            f'(symbol (lib_id "Tester:Module30") (at 76.2 100.33 0) (unit 1) (in_bom no) (on_board no) (uuid "{uid("J1")}")',
-            f'(property "Reference" "J1" (at 76.2 58.42 0) {font})',
-            f'(property "Value" "Module30" (at 76.2 142.24 0) {font})'])
-for pin in pins:
-    sch.append(f'(pin "{pin["pin"]}" (uuid "{uid(pin["pin"])}"))')
-sch.append(f'(instances (project "simm-tester" (path "/{uid("sheet")}" (reference "J1") (unit 1)))))')
-for i, line in enumerate([
-    "REV A   /   LOGICAL INTERFACE   /   DO NOT FABRICATE",
-    "Pin numbering provisional. Verify against module and socket drawings.",
-    "J1 represents one module. Physical socket arrangement is undecided.",
-    "A0-A11, /RAS, /CAS, /WE and /CASP   ->   module",
-    "DQ0-DQ7   <->   module via direction-controlled translator",
-    "DP   ->   module parity input     |     QP   ->   FPGA parity readback",
-    "+5V denotes the switched module rail. Keep separate from Pi supply.",
-    "Open pins are deliberate pending electrical review."]):
-    sch.append(f'(text "{line}" (exclude_from_sim no) (at 120.65 {63.5+i*8.89:.2f} 0) (effects (font (size 1.5 1.5)) (justify left bottom)) (uuid "{uid(line)}"))')
-sch.append('(sheet_instances (path "/" (page "1")))')
-output("sch", sch)
+lib = root / 'Tester.pretty'
+lib.mkdir(exist_ok=True)
+(lib / (NAME+'.kicad_mod')).write_text(footprint()+'\n')
+(root/'fp-lib-table').write_text(
+    '(fp_lib_table (version 7)\n'
+    '  (lib (name "Tester")(type "KiCad")(uri "${KIPRJMOD}/Tester.pretty")(options "")(descr "Module socket"))\n)\n')
+signals = [p['signal'].replace('+5V', 'MOD_5V') for p in pins]
+signals = [n[1:]+'_N' if n.startswith('/') else n for n in signals]
+signals[23] = 'PIN24'
+board_nets = {n: f'(net {i} "/{n}")' for i,n in enumerate(dict.fromkeys(signals),1)}
+pcb.extend(board_nets.values())
+pcb.append(footprint([board_nets[n] for n in signals]))
+output('pcb',pcb)
 
-symbol = "\n".join(sch[3:sch.index(")))")+1]).removeprefix("(lib_symbols ")[:-1]
-symbol = symbol.replace('"Tester:Module30"', '"Module30"')
-(root / "Tester.kicad_sym").write_text(
-    '(kicad_symbol_lib (version 20231120) (generator "simm_plan")\n' + symbol + ')\n')
-(root / "sym-lib-table").write_text(
-    '(sym_lib_table (version 7)\n'
-    '  (lib (name "Tester")(type "KiCad")(uri "${KIPRJMOD}/Tester.kicad_sym")(options "")(descr "Provisional logical symbols"))\n)\n')
+generate(root, uid, signals)

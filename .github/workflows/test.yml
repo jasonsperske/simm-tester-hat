@@ -8,5 +8,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: make test
-      - run: sudo apt-get update && sudo apt-get install -y iverilog
-      - run: make simulate
+      - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
+      - run: make simulate synth

@@ -9,6 +9,11 @@ Start with fast page mode (FPM). Investigate EDO compatibility separately.
 - [x] Probe simulated row and column aliases and independent parity response.
 - [x] Compare FPGA pattern data with software and inject address and bit faults.
 
+- [x] Check J1 against the Sullins PCB drawing and audit 192 interface pins.
+- [x] Simulate single-word FPM accesses, refresh and abort. Synthesize for ECP5.
+- [ ] Confirm SIPP contact fit and obtain the AMP SIMM mounting drawing.
+- [ ] Measure DP settling and complete power protection and FPGA bank mapping.
+
 | Capacity (KiB) | Candidate row × column bits |
 | --- | --- |
 | 256 | 9 × 9 |

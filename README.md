@@ -5,10 +5,12 @@ Revision A targets 256 KiB through 16 MiB with optional independent parity.
 The Pi will handle reports and commands over SPI. An ECP5 FPGA will own
 DRAM timing, refresh and comparison.
 
-**Simulation and KiCad planning only.** No real modules have been tested.
-The [interface drawing](hardware/simm-tester.kicad_sch) has 30 open pins.
-The [floorplan](hardware/simm-tester.kicad_pcb) contains no physical parts
-or traces. See the [electrical decisions](hardware/design.md) before editing.
+**Engineering draft.** The [bus schematic](hardware/simm-tester.kicad_sch)
+includes a buffered module interface. The [board](hardware/simm-tester.kicad_pcb)
+has one unrouted socket candidate. The [ECP5 controller](hardware/rtl/dram_controller.v)
+has passed behavioral tests and synthesis. No physical module has been
+tested. Review [component choices and open checks](hardware/design.md)
+before editing. Do not fabricate this revision.
 
 ## Simulate a 30-pin module
 
@@ -81,11 +83,18 @@ The second command requires Icarus Verilog (iverilog and vvp). It compares
 every phase and address for five small simulated geometries against Python.
 These are test cases, not a module compatibility list.
 
-Use `make test` for unit tests and a full 256 KiB parity run, and
-`make simulate` for RTL comparison. With KiCad 9, `make render` exports PDFs
-to build/. Use `make -k validate` to run both suites plus ERC and DRC.
-This currently fails ERC by design stage. For Snap, set
-`KICAD=/snap/bin/kicad.kicad-cli` if the command is outside PATH.
+| Command | Checks |
+| --- | --- |
+| `make test` | Socket geometry, pin mapping, Python tests and a full 256 KiB parity run |
+| `make simulate` | Icarus Verilog pattern comparison and controller bus simulation |
+| `make synth` | Yosys ECP5 synthesis and structural checks, without placement or timing closure |
+| `make netlist` | KiCad XML export compared with the connection table |
+| `make render` | KiCad 9 review PDFs in build/ |
+| `make -k validate` | All checks including ERC and DRC, which currently fail on incomplete circuitry |
+
+For Snap set `KICAD=/snap/bin/kicad.kicad-cli` if needed. The controller
+bench uses a small delayed memory model, exercises x8 and x9 accesses,
+checks refresh through a complete counter wrap and interrupts an active write.
 
 See the [build plan](PLAN.md) for the steps to a working board.
 

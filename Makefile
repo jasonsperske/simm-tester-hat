@@ -10,7 +10,7 @@ test:
 simulate:
 	python3 check_rtl.py
 
-validate: test simulate erc drc
+validate: test simulate synth netlist erc drc
 
 drawings:
 	python3 tools/generate_hardware.py
@@ -26,4 +26,22 @@ drc: | build
 
 render: | build
 	$(KICAD) sch export pdf -o build/interface.pdf $(SHEET)
-	$(KICAD) pcb export pdf --layers Edge.Cuts,Dwgs.User -o build/board.pdf $(BOARD)
+	$(KICAD) pcb export pdf --layers Edge.Cuts,Dwgs.User,F.Cu,F.Silkscreen -o build/board.pdf $(BOARD)
+
+.PHONY: controller synth
+simulate: controller
+controller: | build
+	iverilog -g2012 -s controller_tb -o build/controller hardware/rtl/dram_controller.v tests/controller_tb.sv
+	vvp build/controller
+
+synth: | build
+	yosys -ql build/synth.log -p 'read_verilog hardware/rtl/dram_controller.v; synth_ecp5 -top dram_controller -json build/controller.json; check -assert'
+
+.PHONY: hardware-check netlist
+test: hardware-check
+hardware-check:
+	python3 tools/check_hardware.py
+
+netlist: | build
+	$(KICAD) sch export netlist --format kicadxml -o build/interface.xml $(SHEET)
+	python3 tools/check_hardware.py --xml build/interface.xml
