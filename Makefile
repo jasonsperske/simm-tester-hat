@@ -59,6 +59,7 @@ BOARD_RTL = hardware/rtl/board.v hardware/rtl/dram_controller.v hardware/rtl/pat
 board-sim: | build
 	iverilog -g2012 -s board_tb -o build/board_tb $(BOARD_RTL) tests/board_tb.sv
 	vvp build/board_tb
+	python3 check_host.py
 
 board-synth: | build
 	yosys -ql build/board-synth.log -p 'read_verilog $(BOARD_RTL); synth_ecp5 -top board -json build/board.json; check -assert'
@@ -78,3 +79,18 @@ pcb-candidate: netlist
 	build/route
 	python3 -X faulthandler tools/copper.py
 	$(KICAD) pcb drc --exit-code-violations -o build/candidate.rpt build/copper.kicad_pcb
+
+.PHONY: previews
+previews: | build
+	python3 tools/preview.py
+	$(KICAD) pcb render --width 1800 --height 1160 --quality high --perspective --rotate 324,0,337 --zoom 0.84 --background opaque -o hardware/angled.png build/preview.kicad_pcb
+	$(KICAD) pcb render --width 1500 --height 1160 --quality high --zoom 1.10 --background opaque -o hardware/board.png build/preview.kicad_pcb
+	$(KICAD) pcb render --width 1500 --height 1160 --quality high --side bottom --rotate 338,0,12 --zoom 0.91 --background opaque -o hardware/underside.png build/preview.kicad_pcb
+
+.PHONY: board-review plane-drop
+board-review: drc
+	python3 tools/review_board.py
+
+plane-drop: | build
+	python3 tools/plane_drop.py > build/plane-drop.csv
+	cat build/plane-drop.csv

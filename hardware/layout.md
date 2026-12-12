@@ -5,7 +5,7 @@
 
 ![Rev A top view with memory contacts at the top and Pi header underneath](board.png)
 
-The preview omits the J1 socket and Y1 oscillator bodies. The 100 × 75 mm
+The preview uses a generic 1×30 socket and a 3.2 × 2.5 mm package proxy for Y1. The 100 × 75 mm
 outline extends beyond the Pi mounting rectangle. J2 mounts underneath.
 The four 2.7 mm mounting holes have 58 × 49 mm spacing. Confirm overhang,
 standoffs, connectors, heatsink clearance and pin 1 on a physical template.
@@ -27,11 +27,66 @@ through three vias. U12 has two input vias. Check Kelvin accuracy against
 a calibrated load. The switch, shunt and PCB have no measured current or
 temperature margin yet.
 
-The first routed revision has 147 schematic footprints plus four mechanical
-holes, 1,626 trace segments and 442 through vias. Signal traces are 0.13 mm,
-with 0.20 and 0.38 mm used for selected power paths. Vias use 0.45 mm
+The revised layout has 147 schematic footprints plus four mechanical
+holes, 1,655 trace segments and 440 through vias. Signal traces are 0.13 mm,
+with 0.20–0.75 mm used for selected power paths. Vias use 0.45 mm
 lands and 0.20 mm drills. Minimum clearance is 0.125 mm. KiCad 9.0.8 found
 zero ERC violations, DRC violations, unconnected items or schematic mismatches.
+
+## Mechanical fit
+
+Print the [1:1 template](fit.svg) at actual size and measure its 50 mm scale.
+The assumed host is an 85 × 56 mm Pi with the GPIO edge at the bottom,
+rotated 180° relative to the [Pi 5 drawing](https://datasheets.raspberrypi.com/rpi5/raspberry-pi-5-mechanical-drawing.pdf).
+The Pi extends 20 mm left of the tester. The tester extends 35 mm to the
+right and 19 mm above the Pi. The template projects all underside footprints
+and checks every J2 hole against a 2.54 mm grid relative to the four mounts.
+
+A 6 mm circular envelope touches C57’s rectangular footprint envelope at
+H2 and clears J2 by only 0.045 mm at H4. Use insulating hardware with
+**5 mm maximum outside diameter** for the fit trial. The minimum nominal
+envelope gap is then 0.495 mm. This excludes tolerance and screw eccentricity.
+Check the spacing between PCBs against the actual header, cooler, cables,
+USB/Ethernet housings and solder tails. Support the overhang during insertion.
+No physical compatibility or HAT compliance has been established.
+
+## Critical routing
+
+[Measured net totals](critical.csv) include branches and exclude via barrels.
+The 7.06 mm CLK25 trace stays on the front above ground with no vias. The
+Pi SCLK layer change moved above the core island, and the MOD_5V region
+now extends under the back-side RAS trace. Neither back segment crosses
+between named power domains. The return still changes at signal vias.
+
+`make board-review` samples the nearest inner layer beneath each trace
+at intervals of at most 0.05 mm. Uncovered length includes pad and via
+clearances. Review the four-via MCLK network including the R34 branch,
+the 53.11 mm RAS network and DQ fanout with the stack-up and actual loads.
+Trace lengths alone cannot establish timing or impedance.
+
+## Power integrity screening
+
+All three bucks now have direct top-layer capacitor paths to VIN and PGND,
+0.75 mm links from the inductors to the output capacitors and VOS traces
+to the outputs. Check switch coupling and ripple at the sense pins.
+
+[DC model](../tools/plane_drop.py) and [two-grid results](plane-drop.csv)
+use a square resistor mesh on filled In2 copper. Each branch has one square
+of resistance assuming 17.2 nΩ m resistivity. These are independent test
+cases with hypothetical current sinks, not measured loads or a power budget.
+
+| Plane | Test load | Peak drop at 18 µm | Peak drop at 35 µm |
+| --- | ---: | ---: | ---: |
+| Pi 5 V | 1.79 A | 10.28 mV | 5.28 mV |
+| Module 5 V | 1.00 A | 4.10 mV | 2.11 mV |
+| Core 1.1 V | 0.75 A | 4.70 mV | 2.42 mV |
+| I/O 3.3 V | 0.60 A | 1.29 mV | 0.67 mV |
+
+Table values use a 0.125 mm mesh. The 0.2 mm run checks sensitivity to
+grid size. Sources are ideal contacts. The model excludes the ground return,
+outer traces, barrels, switch, shunt, connectors, heat and transient effects.
+For example, the nominal 20 mΩ shunt adds 20 mV at 1 A by itself.
+Measure the complete path at J2, J1 and U7 under load.
 
 ## Review before release
 

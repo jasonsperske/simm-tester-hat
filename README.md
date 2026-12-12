@@ -2,7 +2,7 @@
 
 A Raspberry Pi add-on for testing 5 V 30-pin SIMM and SIPP DRAM.
 Revision A targets 256 KiB through 16 MiB with optional independent parity.
-The Pi will handle reports and commands over SPI. The ECP5 FPGA handles
+The Pi sends commands over SPI and reports results. The ECP5 FPGA handles
 DRAM timing, refresh and comparison.
 
 **Rev A routed engineering draft.** [View the three-page schematic](hardware/schematic.pdf)
@@ -12,10 +12,19 @@ flash, protected module supply and [memory interface](hardware/design.md).
 The [four-layer PCB](hardware/layout.md) passes KiCad DRC and schematic
 parity checks. The [board firmware](hardware/firmware.md) meets its 25 MHz
 internal clock target and implements an SPI-controlled 256 KiB FPM sweep.
-The Pi application is still simulation-only. **Do not fabricate.** Socket fit,
-power integrity and external timing remain unverified.
+The [Raspberry Pi bench driver](software/bench.md) has passed simulation
+against the board RTL. **Do not fabricate.** Socket fit, power integrity
+and external timing remain unverified on hardware.
 
-[![Routed Rev A PCB, J1 and Y1 bodies omitted](hardware/board.png)](hardware/layout.md)
+[![Rev A with the 30-pin receptacle along the rear edge](hardware/angled.png)](hardware/angled.png)
+
+| Top side | Underside with Pi header |
+| :---: | :---: |
+| [![FPGA, translators and supplies](hardware/board.png)](hardware/board.png) | [![GPIO socket and bypass components](hardware/underside.png)](hardware/underside.png) |
+
+These KiCad renders use representative bodies for J1 and Y1. J1 takes
+posts. A SIMM edge requires an adapter. See the [printable fit template](hardware/fit.svg),
+[power and routing review](hardware/layout.md) and [assembly and copper layers](hardware/layers.pdf).
 
 ## Simulate a 30-pin module
 
@@ -97,6 +106,9 @@ These are test cases, not a module compatibility list.
 | `make pcb-candidate` | Regenerate placement and copper under build/ with KiCad 9 pcbnew and C++17 |
 | `make netlist` | KiCad XML export compared with the connection table |
 | `make render` | KiCad 9 review PDFs in build/ |
+| `make previews` | Refresh three README images with KiCad 9 and its 3D models |
+| `make board-review` | Check header geometry, mounting envelopes and critical traces with pcbnew |
+| `make plane-drop` | Estimate In2 DC loss using pcbnew, NumPy and SciPy |
 | `make pads` | KiCad netlist and pad numbers for all 147 component instances |
 | `make schematic-pdf` | Refresh the public schematic PDF |
 | `make -k validate` | Tests, simulations, synthesis, pad checks, ERC, DRC and schematic parity |

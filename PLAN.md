@@ -16,7 +16,9 @@ Start with fast page mode (FPM). Investigate EDO compatibility separately.
 - [x] Place all 147 components, route the BGA and power planes and check schematic parity.
 - [x] Integrate the FPGA SPI bridge, test fault shutdown and meet 25 MHz in nextpnr.
 - [ ] Review the rail budget, return paths, FPGA escape, reset and DP settling.
-- [ ] Implement the Pi hardware backend and verify the protocol on a bench.
+- [x] Exercise the Pi command driver against simulated FPGA, including IRQ and fault reporting.
+- [x] Review clock references, regulator loops, estimated In2 losses and nominal mounting geometry.
+- [ ] Verify Pi GPIO and INA226 on hardware, mounting height and socket fit, then characterize known modules.
 
 | Capacity (KiB) | Candidate row × column bits |
 | --- | --- |

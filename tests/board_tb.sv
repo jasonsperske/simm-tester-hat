@@ -66,7 +66,23 @@ module board_tb;
             if (PI_MISO!==1'bz || response[63:56]!==8'h51) $fatal(1,"SPI %h",response);
         end
     endtask
+    // Optional transaction bridge for the Python driver. The same SPI task,
+    // DRAM model and safety assertions are used in both simulation modes.
+    integer count;
+    reg [63:0] request;
     initial begin
+        if ($test$plusargs("host")) begin
+            #500; PI_RESET_N=1; #500;
+            while (1) begin
+                count = $fscanf(32'h80000000,"%h %d",request,inject);
+                if (count != 2) $finish;
+                spi(request);
+                MOD_OK=ARM; BUS_BLOCK=!ARM;
+                #5000;
+                $display("reply %016h %b %b",response,PI_IRQ,ARM);
+                $fflush();
+            end
+        end
         #500; PI_RESET_N=1; #500;
         PI_CE_N=0; #500; PI_SCLK=1; #500; PI_SCLK=0; #500; PI_CE_N=1; #500;
         spi(0);
@@ -104,5 +120,5 @@ module board_tb;
         $display("PASS: SPI framing, arm, x8 and x9 I/O, pattern sweep, parity mismatch, isolation, timeout");
         $finish;
     end
-    initial #12000000 $fatal(1,"test timed out");
+    initial #30000000 $fatal(1,"test timed out");
 endmodule

@@ -5,7 +5,8 @@ to the FPM controller, pattern generator and a Pi SPI slave. The automated
 sweep targets **256 KiB FPM, 9 row and 9 column bits**. The independent
 ninth data bit is raw parity storage. The FPGA does no parity calculation.
 All writes and sweeps destroy data. This is a simulation and timing review
-build. The Python tester still operates on simulated memory.
+build. The [Python bench driver](../software/bench.md) exercises this interface.
+The separate geometry tester still operates on simulated memory.
 
 ## Reproduce
 

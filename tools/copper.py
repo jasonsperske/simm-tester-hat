@@ -2,6 +2,7 @@
 from pathlib import Path
 from shutil import copyfile
 import pcbnew as p
+from refine import extensions, refine
 
 root=Path('hardware')
 copyfile(root/'simm-tester.kicad_pro','build/layout.kicad_pro')
@@ -40,6 +41,7 @@ MOD_5V via 860 90
 PI_5V track 0 0.38 834 221 834 213
 PI_5V via 834 213""".splitlines())
 
+refine(routes)
 for line in routes:
     name,kind,*args=line.split()
     if kind=='via':
@@ -59,7 +61,7 @@ for line in routes:
     board.Add(item)
 
 
-for i,line in enumerate(['GND 0 0 1000 750']+Path('tools/planes.txt').read_text().splitlines()):
+for i,line in enumerate(['GND 0 0 1000 750']+Path('tools/planes.txt').read_text().splitlines()+extensions):
     name,x,y,u,v=line.split()
     zone=p.ZONE(board)
     zone.SetNet(nets[name])
