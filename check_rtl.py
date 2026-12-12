@@ -3,7 +3,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from simm import patterns
+from software.simm import patterns
 
 
 def check(bits, width, binary):

@@ -7,6 +7,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v
+      - run: make test
       - run: sudo apt-get update && sudo apt-get install -y iverilog
-      - run: python3 check_rtl.py
+      - run: make simulate

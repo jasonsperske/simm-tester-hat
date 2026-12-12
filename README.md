@@ -1,17 +1,45 @@
 # SIMM Tester HAT
 
-An open hardware project for diagnosing vintage SIMM memory modules.
-The first milestone is a simulator and a matching FPGA test pattern generator.
-No physical module or host is supported yet.
+A Raspberry Pi add-on for testing 5 V 30-pin SIMM and SIPP DRAM.
+Revision A targets 256 KiB through 16 MiB with optional independent parity.
+The Pi will handle reports and commands over SPI. An ECP5 FPGA will own
+DRAM timing, refresh and comparison.
 
-## Try a simulated module
+**Simulation and KiCad planning only.** No real modules have been tested.
+The [interface drawing](hardware/simm-tester.kicad_sch) has 30 open pins.
+The [floorplan](hardware/simm-tester.kicad_pcb) contains no physical parts
+or traces. See the [electrical decisions](hardware/design.md) before editing.
+
+## Simulate a 30-pin module
+
+```sh
+python3 software/tester.py --simulate-kib 256 --parity --quick
+python3 software/tester.py --simulate-kib 256 --parity
+python3 software/tester.py --simulate-kib 256 --parity --stuck-low 0x100 --quick
+```
+
+The first run probes row, column and parity response and samples 38 words.
+The second tests all 262,144 words. The last should fail on bit 8.
+The ninth bit models separate DP write and QP read paths. An absent QP
+returns a sentinel in simulation. Real floating inputs require bench validation.
+
+A pass applies only to the tested geometry. Compare these two runs to see how
+a broken high row line can hide half the module. The first reports a passing
+256 KiB candidate. Forcing the expected size exposes the alias.
+
+```sh
+python3 software/tester.py --simulate-kib 512 --row-mask 512 --quick
+python3 software/tester.py --simulate-kib 512 --row-mask 512 --quick --force-kib 512
+```
+
+## Exercise the underlying pattern engine
 
 Run from the repository root with Python 3.9 or later. No Python packages are required.
 
 ```sh
-python3 simm.py
-python3 simm.py --width 9 --stuck-low 0x100
-python3 simm.py --words 1024 --width 8 --alias-mask 0x200
+python3 software/simm.py
+python3 software/simm.py --width 9 --stuck-low 0x100
+python3 software/simm.py --words 1024 --width 8 --alias-mask 0x200
 ```
 
 The first run should pass. The second forces data bit 8 low. The third
@@ -39,7 +67,7 @@ order. This preserves evidence of writes that overwrite another address.
 
 The [Verilog generator](hardware/rtl/pattern.v) takes a word address and
 phase number. The controller must supply only valid phases. The model
-treats every bit as data and makes no assumptions about parity wiring,
+treats every bit as data and makes no assumptions about physical wiring,
 refresh, timing or module identification.
 
 ## Verify changes
@@ -52,6 +80,12 @@ python3 check_rtl.py
 The second command requires Icarus Verilog (iverilog and vvp). It compares
 every phase and address for five small simulated geometries against Python.
 These are test cases, not a module compatibility list.
+
+Use `make test` for unit tests and a full 256 KiB parity run, and
+`make simulate` for RTL comparison. With KiCad 9, `make render` exports PDFs
+to build/. Use `make -k validate` to run both suites plus ERC and DRC.
+This currently fails ERC by design stage. For Snap, set
+`KICAD=/snap/bin/kicad.kicad-cli` if the command is outside PATH.
 
 See the [build plan](PLAN.md) for the steps to a working board.
 

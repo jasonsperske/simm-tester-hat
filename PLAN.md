@@ -1,45 +1,53 @@
-# From simulation to a first board
+# Revision A build plan
 
-## 1. Establish a test reference
+The first bench target is a 256K × 8 module with a ninth parity bit.
+Start with fast page mode (FPM). Investigate EDO compatibility separately.
 
-- [x] Model stuck-low data bits and ignored address bits.
-- [x] Compare a parameterized FPGA pattern generator against the model.
-- [ ] Add a sequencer with request, ready and read-response signals.
-      Test stalls on the first and last words, reset during a pass,
-      and capture of the first mismatch. Compare full traces against Python.
+## Current checkpoint
 
-## 2. Choose one reference configuration
+- [x] Create a provisional socket symbol, Pi pin map and four-layer floorplan.
+- [x] Probe simulated row and column aliases and independent parity response.
+- [x] Compare FPGA pattern data with software and inject address and bit faults.
 
-Record the exact module markings, socket part number, host and FPGA.
-Collect manufacturer drawings and data sheets before assigning pins.
-
-| Decision | Evidence needed |
+| Capacity (KiB) | Candidate row × column bits |
 | --- | --- |
-| Module geometry | Row and column bits, banks, data width and parity arrangement |
-| Electrical interface | Supply tolerances, logic thresholds, bus direction and reset state |
-| Timing | Read, write, precharge, refresh and turnaround limits for the selected speed grade |
-| Mechanical fit | Host drawing, mounting holes, connector orientation and SIMM insertion clearance |
-| FPGA | Usable pins per voltage bank, clock source, configuration and programming path |
+| 256 | 9 × 9 |
+| 512 | 10 × 9 |
+| 1024 | 10 × 10 |
+| 2048 | 11 × 10 |
+| 4096 | 11 × 11 |
+| 8192 | 12 × 11 |
+| 16384 | 12 × 12 |
 
-Publish a reviewed pin map and timing budget for that configuration.
-Defer additional module families until the first passes bench tests.
+These are simulation hypotheses. Real organizations can differ.
 
-## 3. Develop the controller and KiCad design
+## Next milestones and acceptance criteria
 
-- Convert timing limits to clock cycles and verify refresh during host stalls.
-  Simulate read/write turnaround and assert that drivers never contend.
-- Define host commands for start, abort, status and first error. Test the
-  same command sequence against a simulated pass and a known failure.
-- Capture power, configuration, host interface and socket sheets in KiCad.
-  Cross-check every socket pin against the drawing and FPGA constraints.
-- Verify footprints at actual size, run electrical and layout checks,
-  and review the BOM and assembly drawings before ordering prototypes.
-
-## 4. Validate a prototype
-
-Record board revision, firmware commit and instruments. With the socket
-empty verify rails, reset and idle bus state. Capture control timing before
-testing a known-good expendable module. Memory tests overwrite all contents.
-Repeat with a known fault and compare the reported address and mask.
-Publish captures, compatibility results and reproducible fabrication files
-alongside the tagged sources.
+1. **Verify the interface.** Obtain module and socket drawings, an exact
+   FPGA package and sourced parts. Reconcile every contact, rail and
+   translation path in the [design record](hardware/design.md). Review
+   footprints at actual size. Prototype the translated bus on a development board.
+2. **Build the ECP5 controller.** Implement programmable row, column,
+   read, write, precharge and refresh cycles. Simulate a timed DRAM model.
+   Assert safe turnaround, refresh under host stalls and disabled outputs
+   during configuration, power loss, reset and cancellation.
+3. **Probe real interfaces.** Qualify presence using current and repeatable
+   access. Add floating QP and stuck-line cases, manual geometry override,
+   confidence reporting and FPM versus EDO experiments.
+4. **Extend diagnostics.** Add walking bits, March C−, seeded random data,
+   block moves, retention and burn-in. Compare bounded failure records and
+   per-bit counters against injected faults. Preserve actual word addresses.
+5. **Measure timing.** Synthesize and place with ECP5 constraints. Calibrate
+   tRAC, tCAC, tRC, tPC and tRP sweeps at the socket with a scope. Establish
+   achievable resolution before reporting margins or speed grades.
+6. **Complete KiCad design.** Check each net against selected parts, review
+   current protection, stack-up, decoupling and return paths. Run ERC, DRC,
+   mechanical and assembly reviews. Resolve every finding.
+7. **Prepare PCBWay files after review.** Audit Gerbers, plated and nonplated
+   drills, stack-up, BOM with manufacturer numbers, placement and assembly
+   drawings against tagged source. Review the package before ordering.
+8. **Integrate the Pi and validate.** Implement SPI control and IRQ/polling,
+   CLI batch operation, SQLite history and browser reports. Include timing,
+   voltage, current and elapsed time in exports. Verify empty-socket rails
+   and shutdown first, then expendable modules, known faults and reference
+   capacities. Publish captures and repeatable results by board revision.

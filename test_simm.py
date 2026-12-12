@@ -1,6 +1,6 @@
 import unittest
 
-from simm import Failure, Memory, diagnose, patterns
+from software.simm import Failure, Memory, diagnose, patterns
 
 
 class Diagnostics(unittest.TestCase):
@@ -28,3 +28,35 @@ class Diagnostics(unittest.TestCase):
         for args in [(0, 8), (4, 0), (4, 8, 256), (4, 8, 0, 4)]:
             with self.assertRaises(ValueError):
                 Memory(*args)
+
+
+class ProbeTests(unittest.TestCase):
+    def test_geometries(self):
+        from software.tester import GEOMETRIES, Module, run
+        for kib in GEOMETRIES:
+            for parity in (True, False):
+                with self.subTest(kib=kib, parity=parity):
+                    report = run(Module(kib, parity), quick=True)
+                    self.assertEqual(report["candidate_kib"], kib)
+                    self.assertEqual(report["parity"], "responsive" if parity else "absent")
+                    self.assertEqual(report["status"], "pass")
+
+    def test_parity_fault(self):
+        from software.tester import Module, run
+        report = run(Module(256, True, stuck_low=256), quick=True)
+        self.assertEqual(report["parity"], "fault")
+        self.assertEqual(report["failure"]["mask"], 256)
+
+    def test_alias_and_override(self):
+        from software.tester import Module, run
+        module = Module(512, False, row_mask=512)
+        self.assertEqual(run(module, quick=True)["candidate_kib"], 256)
+        report = run(module, quick=True, force_kib=512)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["failure"]["address"], 0)
+
+    def test_missing_inner_column(self):
+        from software.tester import Module, run
+        report = run(Module(1024, True, col_mask=4), quick=True)
+        self.assertEqual(report["status"], "ambiguous")
+        self.assertIsNone(report["candidate_kib"])
