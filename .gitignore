@@ -1,0 +1,9 @@
+__pycache__/
+.venv/
+*.kicad_prl
+*-backups/
+~*.lck
+*.kicad_sch-bak
+*.kicad_pcb-bak
+.DS_Store
+.env
