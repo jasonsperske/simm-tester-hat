@@ -92,3 +92,14 @@ test('72-pin scope distinguishes bus release, lane masks, parity and rails',()=>
   assert.equal(level('MOD_5V',readAll[0],0),'5 V');
   assert.equal(level('GND',readAll[0],0),'0 V');
 });
+
+test('both benches share navigation and identify their own active tab',()=>{
+  function header(file){
+    const bar=read(file).match(/<header>.*?<\/header>/s)[0].replaceAll('index.html#','#');
+    const active='class="active" aria-current="page" ';
+    assert.equal(bar.split(active).length,2);
+    assert.ok(bar.includes(active+'href="'+(file==='index.html'?'#bench':'a4000.html')+'"'));
+    return bar.replace(active,'');
+  }
+  assert.equal(header('index.html'),header('a4000.html'));
+});

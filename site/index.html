@@ -9,16 +9,11 @@
 <script defer src="board-data.js"></script><script defer src="model.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<header><div class="wrap bar">
-<a class="brand" href="#bench"><img src="chip.svg" width="36" height="36" alt="">SIMM Tester<span>HAT</span></a>
-<nav><a href="#bench"><i data-icon="wave"></i>Virtual bench</a><a href="#bom"><i data-icon="list"></i>Bill of materials</a><a href="#reference"><i data-icon="book"></i>Reference</a></nav>
-<a class="git" href="https://github.com/jasonsperske/simm-tester-hat"><i data-icon="git"></i>GitHub<i data-icon="external"></i></a>
-</div></header>
+<!-- shared header -->
 <main class="wrap">
-<a class="wide-link" href="a4000.html">Open the 72-pin A4000 logic scope →</a>
 <section id="bench">
 <div class="intro">
-<div><h1>Virtual bench <span class="rev">REV A</span></h1><p>Select a point on the board to probe its voltage or signal.</p></div>
+<div><h1>30-pin bench <span class="rev">REV A</span></h1><p>Select a point on the board to probe its voltage or signal.</p></div>
 <div class="actions"><button id="reset"><i data-icon="reset"></i>Reset</button><button id="power" aria-pressed="true"><i data-icon="power"></i><span>Power on</span></button></div>
 </div>
 <div class="bench-grid">
@@ -65,7 +60,8 @@
 <p class="notice"><i data-icon="info"></i>Simulation only. Voltages are estimates. Signal timing comes from the FPGA model. <a href="#reference">Model assumptions</a></p>
 </section>
 <section id="bom" hidden>
-<div class="intro"><div><h1>Bill of materials <span class="rev">REV A</span></h1><p id="totals"></p></div><a class="button primary" href="bom.csv" download="simm-tester-rev-a.csv"><i data-icon="download"></i>Download CSV</a></div>
+<div class="intro"><div><h1>Bill of materials <span class="rev">30-PIN REV A</span></h1><p id="totals"></p></div><a class="button primary" href="bom.csv" download="simm-tester-rev-a.csv"><i data-icon="download"></i>30-pin CSV</a></div>
+<p class="other-board">Looking for the A4000 design? <a href="72-bom.csv" download>Download the 72-pin draft BOM ↓</a></p>
 <article class="bom-card">
 <div class="filters"><label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search components" placeholder="Search part, reference or footprint"></label><select id="category" aria-label="Category"><option value="">All categories</option></select><select id="fit" aria-label="Assembly"><option value="">All placements</option><option value="Fit">Fitted</option><option value="DNP">Do not populate</option></select></div>
 <div class="sub results" id="results" aria-live="polite"></div>
@@ -74,7 +70,10 @@
 <p class="notice">Design BOM from KiCad. Some entries specify values and packages only. DNP means do not populate. Confirm sourcing and fit before ordering.</p>
 </section>
 <section id="reference" hidden>
-<div class="intro"><div><h1>Reference <span class="rev">REV A</span></h1><p>Design files, simulation limits and project documentation.</p></div></div>
+<div class="intro"><div><h1>Reference</h1><p>Design files, simulation limits and project documentation.</p></div></div>
+<div class="other-board"><strong>72-pin A4000</strong>
+<a href="72-schematic.pdf">Schematic</a><a href="72-pinout.csv">Pinout</a><a href="72-fit.svg">Fit guide</a>
+<a href="https://github.com/jasonsperske/simm-tester-hat/tree/main/hardware/72">Design notes ↗</a></div>
 <div class="docs">
 <article><img src="angled.png" alt="Angled KiCad render of the dual-socket board">
 <div class="pad"><h2>30-pin SIMM / SIPP tester</h2><p>This Raspberry Pi add-on uses an ECP5 to test 5 V asynchronous DRAM. The intended first test is 256 KiB FPM with optional parity. J4 takes a SIMM edge and J1 takes posts.</p><p><strong>Engineering draft. Do not fabricate.</strong> The socket model is illustrative. Verify pin 1, mating and power integrity on hardware. Both sockets share power and all signals. Fit one module only, with power disconnected.</p>

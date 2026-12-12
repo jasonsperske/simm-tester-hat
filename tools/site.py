@@ -11,8 +11,15 @@ hw = Path('hardware')
 build = Path('build')
 out = build / 'pages'
 out.mkdir(exist_ok=True, parents=True)
+header = Path('site/header.inc').read_text().strip()
 for asset in Path('site').iterdir():
-    if asset.is_file():
+    if asset.suffix == '.html':
+        # Keep local hash navigation on the site root so changing tabs retains bench state.
+        bar = header.replace('index.html#', '#') if asset.name == 'index.html' else header
+        current = '#bench' if asset.name == 'index.html' else 'a4000.html'
+        bar = bar.replace(f'<a href="{current}"', f'<a class="active" aria-current="page" href="{current}"')
+        (out/asset.name).write_text(asset.read_text().replace('<!-- shared header -->', bar))
+    elif asset.is_file() and asset.suffix != '.inc':
         shutil.copy(asset, out)
 for asset in ('board.png','angled.png','fit.svg','schematic.pdf','layers.pdf','plane-drop.csv'):
     shutil.copy(hw / asset, out)

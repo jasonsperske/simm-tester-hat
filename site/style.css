@@ -24,8 +24,6 @@ nav a,.git{height:100%;color:var(--muted);font-weight:500;font-size:14px;positio
 nav a.active{color:var(--lime)}
 nav a.active:after{content:"";position:absolute;bottom:-1px;height:2px;background:var(--lime);left:0;right:0}
 .git{margin-left:auto;gap:7px}
-.git i:first-child svg{height:20px;width:20px}
-.git i:last-child svg{width:13px}
 .intro{justify-content:space-between;margin:30px 0 23px;gap:15px}
 h1,h2,p,h3{margin:0}
 h1{font-size:30px;letter-spacing:-1px;line-height:1.25;gap:14px;font-weight:650}
@@ -164,8 +162,14 @@ footer.wrap{flex-wrap:wrap;gap:10px}.readout .pad{padding-top:12px;padding-botto
 .meter em{margin-left:6px}
 @media(max-width:480px){.notice{display:block}.notice i{vertical-align:middle;margin-right:5px}.notice a{white-space:nowrap}}
 
-.wide-link,.wide a{color:var(--lime)}
-.wide-link{margin-top:18px}
+.other-board a,.wide a{color:var(--lime)}
+.other-board{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin-bottom:18px}
+nav a{white-space:nowrap}
+@media(max-width:490px){
+nav{display:grid;grid-template-columns:1fr 1fr;height:auto;gap:0 12px}
+nav a{height:42px;justify-content:center}
+nav a.active{background:#1b241b}
+}
 .wide{padding-bottom:38px}
 .wide article{margin-bottom:18px}
 .wide article p{padding:0 20px 18px}
