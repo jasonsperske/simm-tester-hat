@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: make drawings && git diff --exit-code -- hardware
       - run: make test
       - run: sudo apt-get update && sudo apt-get install -y iverilog yosys
       - run: make simulate synth

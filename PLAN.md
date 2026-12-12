@@ -8,11 +8,13 @@ Start with fast page mode (FPM). Investigate EDO compatibility separately.
 - [x] Create a provisional socket symbol, Pi pin map and four-layer floorplan.
 - [x] Probe simulated row and column aliases and independent parity response.
 - [x] Compare FPGA pattern data with software and inject address and bit faults.
-
 - [x] Check J1 against the Sullins PCB drawing and audit 192 interface pins.
 - [x] Simulate single-word FPM accesses, refresh and abort. Synthesize for ECP5.
 - [ ] Confirm SIPP contact fit and obtain the AMP SIMM mounting drawing.
-- [ ] Measure DP settling and complete power protection and FPGA bank mapping.
+- [x] Integrate three KiCad sheets with power gating and 51 ECP5 user pin assignments.
+- [x] Check schematic ERC, netlist, pad numbering and static permission logic.
+- [ ] Verify the rail budget, FPGA escape, reset behavior and DP settling.
+- [ ] Integrate the controller with a board wrapper and Pi command bridge.
 
 | Capacity (KiB) | Candidate row × column bits |
 | --- | --- |

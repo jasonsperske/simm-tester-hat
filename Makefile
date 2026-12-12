@@ -10,7 +10,7 @@ test:
 simulate:
 	python3 check_rtl.py
 
-validate: test simulate synth netlist erc drc
+validate: test simulate synth pads erc drc
 
 drawings:
 	python3 tools/generate_hardware.py
@@ -45,3 +45,11 @@ hardware-check:
 netlist: | build
 	$(KICAD) sch export netlist --format kicadxml -o build/interface.xml $(SHEET)
 	python3 tools/check_hardware.py --xml build/interface.xml
+
+KICAD_FOOTPRINT_DIR ?= $(firstword $(wildcard /usr/share/kicad/footprints /snap/kicad/current/usr/share/kicad/footprints))
+.PHONY: pads schematic-pdf
+pads: netlist
+	python3 tools/check_pads.py build/interface.xml "$(KICAD_FOOTPRINT_DIR)"
+
+schematic-pdf:
+	$(KICAD) sch export pdf --exclude-pdf-property-popups -o hardware/schematic.pdf $(SHEET)

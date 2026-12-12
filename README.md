@@ -5,12 +5,12 @@ Revision A targets 256 KiB through 16 MiB with optional independent parity.
 The Pi will handle reports and commands over SPI. An ECP5 FPGA will own
 DRAM timing, refresh and comparison.
 
-**Engineering draft.** The [bus schematic](hardware/simm-tester.kicad_sch)
-includes a buffered module interface. The [board](hardware/simm-tester.kicad_pcb)
-has one unrouted socket candidate. The [ECP5 controller](hardware/rtl/dram_controller.v)
-has passed behavioral tests and synthesis. No physical module has been
-tested. Review [component choices and open checks](hardware/design.md)
-before editing. Do not fabricate this revision.
+**Schematic review revision.** [View the three-page schematic](hardware/schematic.pdf)
+or open the [KiCad project](hardware/simm-tester.kicad_pro). The
+[FPGA and power design](hardware/power-and-fpga.md) connects the Pi, boot
+flash, protected module supply and [memory interface](hardware/design.md).
+The controller has passed simulation and synthesis. The PCB contains only
+the unrouted socket candidate. No hardware has been validated. Do not fabricate.
 
 ## Simulate a 30-pin module
 
@@ -90,7 +90,9 @@ These are test cases, not a module compatibility list.
 | `make synth` | Yosys ECP5 synthesis and structural checks, without placement or timing closure |
 | `make netlist` | KiCad XML export compared with the connection table |
 | `make render` | KiCad 9 review PDFs in build/ |
-| `make -k validate` | All checks including ERC and DRC, which currently fail on incomplete circuitry |
+| `make pads` | KiCad netlist and pad numbers for all 147 component instances |
+| `make schematic-pdf` | Refresh the public schematic PDF |
+| `make -k validate` | All checks including ERC and DRC. ERC passes. DRC still finds two unrouted J1 pairs. |
 
 For Snap set `KICAD=/snap/bin/kicad.kicad-cli` if needed. The controller
 bench uses a small delayed memory model, exercises x8 and x9 accesses,

@@ -51,7 +51,7 @@ lib.mkdir(exist_ok=True)
 signals = [p['signal'].replace('+5V', 'MOD_5V') for p in pins]
 signals = [n[1:]+'_N' if n.startswith('/') else n for n in signals]
 signals[23] = 'PIN24'
-board_nets = {n: f'(net {i} "/{n}")' for i,n in enumerate(dict.fromkeys(signals),1)}
+board_nets = {n: f'(net {i} "{n if n in ("GND","MOD_5V") else "/"+n}")' for i,n in enumerate(dict.fromkeys(signals),1)}
 pcb.extend(board_nets.values())
 pcb.append(footprint([board_nets[n] for n in signals]))
 output('pcb',pcb)

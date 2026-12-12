@@ -1,22 +1,19 @@
 # Revision A bus interface
 
 **Engineering draft. Do not fabricate or connect a module.** The schematic
-covers the socket, buffers, bias resistors and local bypass. Only J1 is
-placed. The FPGA, power tree, fault gates and host are still missing.
+integrates the socket and buffers with the [FPGA, Pi and power circuits](power-and-fpga.md).
+Only J1 has been placed.
 
 ## Component decisions
 
 | Function | Working selection | Evidence and remaining work |
 | --- | --- | --- |
-| FPGA | LFE5U-25F-6BG256C | [Lattice family data](https://www.latticesemi.com/api/document/download?id=50461) and [orderable package](https://www.digikey.com/en/products/detail/lattice-semiconductor-corporation/LFE5U-25F-6BG256C/9553918). Verify bank voltages, configuration pins, oscillator input, escape routing and assembly before assigning balls. |
+| FPGA | LFE5U-25F-6BG256C | [Lattice family data](https://www.latticesemi.com/api/document/download?id=50461) and [orderable package](https://www.digikey.com/en/products/detail/lattice-semiconductor-corporation/LFE5U-25F-6BG256C/9553918). Review the provisional pin assignments against bank load, escape routing and timing. |
 | J1 carrier | PPTC301LFBN-RC | [DigiKey listing](https://www.digikey.com/en/products/detail/sullins-connector-solutions/PPTC301LFBN-RC/810168). Tin, single row, through-hole. SIPP fit pending. |
 | U1–U3 | [SN74LVC8T245PWR](https://www.ti.com/lit/ds/symlink/sn74lvc8t245.pdf) | TSSOP-24. Address, control and write data only. DIR strapped high. |
 | U4 | [SN74LVC541APWR](https://www.ti.com/lit/ds/symlink/sn74lvc541a.pdf) | TSSOP-20 at 3.3 V. Dedicated 5 V-tolerant read receiver. Both enables share RD_OE_N. |
 | U5, U6 | [SN74LVC1G125DBVR](https://www.ti.com/lit/ds/symlink/sn74lvc1g125.pdf) | SOT-23-5 at 3.3 V. U5 drives DP, U6 receives QP. |
-| Module supply | [TPS2553](https://www.ti.com/product/TPS2553) and [INA226AIDGSR](https://www.ti.com/product/INA226/part-details/INA226AIDGSR) | Candidates only. Determine current limit, fault latch, shunt and thermal margin. The switch limits current. A separate shutdown path is required. |
-
-This is a design shortlist. Procurement, passives, clock, configuration
-flash and regulators remain open. No supplier availability is guaranteed.
+| Module supply | TPS2553DBVR-1 and INA226AIDGSR | Latch-off switch and I2C monitor. Verify thresholds, timing and thermal margin on the bench. |
 
 ## Socket evidence
 
@@ -76,7 +73,7 @@ edge with valid and ready high. Row, column, write, parity and wdata are
 latched. Pulse done returns completion after precharge. Read rdata[8] is QP
 or zero in x8 mode. Connect addr to F_A, strobes to F_*_N, data_out[7:0]
 to WDQ, data_in[7:0] to RDQ, and bit 8 to F_DP / F_QP respectively.
-Use independent active-low enables through the pending fault gates.
+Use independent active-low enables through U17.
 Assert reset before use. Release reset and run synchronously after stable
 power. Dropping either aborts without completion and restarts initialization.
 No host SPI bridge, page bursts or run-time timing registers exist yet.
@@ -101,11 +98,11 @@ period is too long for a device requiring 4096 refreshes in 16 ms.
 ## Reproduction and release gates
 
 Only regenerate with `make drawings` on a clean tree. It replaces the
-sheet, board, symbol/footprint libraries, library tables and connection CSV.
+three sheets, board, symbol/footprint libraries, library tables, LPF and generated CSVs.
 Retire the generator before manual layout. `make netlist` compares KiCad's
 export with [connections.csv](connections.csv). `make render` exports review
-PDFs. With KiCad 9.0.7 the incomplete sheet reports 34 dangling labels,
-25 undriven inputs and three undriven supply nets. DRC reports two
+PDFs. KiCad 9.0.7 reports zero ERC errors or warnings. The four power
+flags identify downstream rails after passive components. DRC reports two
 unrouted pairs (J1 pins 1/30 and 9/22). No errors are waived.
 
 The 100 × 75 mm four-layer outline is provisional. Confirm host mounting,
